@@ -96,3 +96,37 @@ def test_ring_envelope_infeasible_onset_fallback():
     lo, hi = tr.interval(np.full((4, 4), 0.90, np.float32))
     assert np.all(lo <= hi)
     assert np.allclose(hi - lo, 2.0 * (0.08 / 5.0), atol=1e-5)
+
+
+def test_residual_gate_zero_distortion_on_already_safe_pixels():
+    torch.manual_seed(7)
+    model = SafeNetRefiner(ch=16, residual_gate=True)
+    # Give tail non-zero random weights to simulate a trained CNN
+    torch.nn.init.normal_(model.tail.weight, std=0.2)
+    torch.nn.init.normal_(model.tail.bias, std=0.2)
+    P = torch.full((1, 3, 16, 16), 0.40)
+    X_safe = torch.full((1, 3, 16, 16), 0.42)  # Well inside [0.32, 0.48] safe envelope
+    py = model.safety_layer.lum(P)
+    per = torch.clamp(model.safety_layer.ered_signed(P), min=0.0)
+    out, b_kkt = model(
+        X_safe, P,
+        torch.clamp(py - 0.08, 0, 1), torch.clamp(py + 0.08, 0, 1),
+        torch.clamp(per - 15.0 / 320.0, 0, 1), torch.clamp(per + 15.0 / 320.0, 0, 1),
+        hard_safety=True,
+    )
+    assert float((out - X_safe).detach().abs().max()) < 1e-6
+
+
+def test_end_to_end_causal_video_filter_zero_post_violations():
+    from softreel_cmtep import CMTEPVideoFilter, FilterConfig
+
+    flt = CMTEPVideoFilter(30.0, FilterConfig(mode="ray", history_frames=5))
+    h, w = 64, 64
+    for t in range(30):
+        val = 235 if (t % 6) < 3 else 15
+        frame = np.full((h, w, 3), val, dtype=np.uint8)
+        out = flt.push_rgb(frame)
+        assert out.shape == (h, w, 3) and out.dtype == np.uint8
+    assert flt.stats["armed_frames"] > 0
+    assert flt.stats["post_y_viol_px"] == 0
+    assert flt.stats["post_er_viol_px"] == 0

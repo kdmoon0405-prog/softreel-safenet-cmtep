@@ -66,7 +66,7 @@ class RingEnvelopeTracker:
             np.maximum(lmax, r, out=lmax)
         lo = lmax - self.delta
         hi = lmin + self.delta
-        infeas = lo > hi
+        infeas = (lo > hi) | (prev_val < lo) | (prev_val > hi)
         if infeas.any():
             step = self.delta / float(self.W)
             lo = np.where(infeas, prev_val - step, lo)
@@ -200,8 +200,9 @@ class _ResBlock(nn.Module):
 class SafeNetRefiner(nn.Module):
     """~46k-param residual perceptual refiner coupled with DifferentiableCMTEPLayer."""
 
-    def __init__(self, ch: int = 28):
+    def __init__(self, ch: int = 28, residual_gate: bool = True):
         super().__init__()
+        self.residual_gate = bool(residual_gate)
         self.head = nn.Sequential(nn.Conv2d(10, ch, 3, padding=1), nn.GELU())
         self.body = nn.Sequential(_ResBlock(ch), _ResBlock(ch), _ResBlock(ch))
         self.tail = nn.Conv2d(ch, 3, 3, padding=1)
@@ -222,6 +223,10 @@ class SafeNetRefiner(nn.Module):
         with torch.no_grad():
             b_kkt = self.safety_layer(x_in, P, y_lo, y_hi, er_lo, er_hi, enable_kkt=True)
         inp = torch.cat([x_in, b_kkt, x_in - b_kkt, y_hi - y_lo], dim=1)
-        cand = torch.clamp(b_kkt + 0.5 * torch.tanh(self.tail(self.body(self.head(inp)))), 0.0, 1.0)
+        delta = 0.5 * torch.tanh(self.tail(self.body(self.head(inp))))
+        if self.residual_gate:
+            act = ((x_in - b_kkt).abs().mean(dim=1, keepdim=True) / 0.015).clamp(0.0, 1.0)
+            delta = delta * act
+        cand = torch.clamp(b_kkt + delta, 0.0, 1.0)
         out = self.safety_layer(cand, P, y_lo, y_hi, er_lo, er_hi, enable_kkt=True) if hard_safety else cand
         return out, b_kkt
