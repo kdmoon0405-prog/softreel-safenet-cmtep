@@ -8,7 +8,7 @@
       "init_loss": 0.7485,
       "final_loss": 0.7533,
       "train_s": 343.1,
-      "ckpt": "c:\\Users\\\ubb38\uacbd\ub3c8\\OneDrive\\\ubc14\ud0d5 \ud654\uba74\\DesignProject\\paper_softreel\\checkpoints\\safenet_diffcmtep_v5_gated.pt"
+      "ckpt": "<local_path> \ud654\uba74\\DesignProject\\paper_softreel\\checkpoints\\safenet_diffcmtep_v5_gated.pt"
     },
     "neural_v5_soft": {
       "params": 45979,
@@ -17,7 +17,7 @@
       "init_loss": 0.7485,
       "final_loss": 0.5602,
       "train_s": 254.4,
-      "ckpt": "c:\\Users\\\ubb38\uacbd\ub3c8\\OneDrive\\\ubc14\ud0d5 \ud654\uba74\\DesignProject\\paper_softreel\\checkpoints\\neural_soft_penalty_v5_gated.pt"
+      "ckpt": "<local_path> \ud654\uba74\\DesignProject\\paper_softreel\\checkpoints\\neural_soft_penalty_v5_gated.pt"
     }
   },
   "aggregates": {

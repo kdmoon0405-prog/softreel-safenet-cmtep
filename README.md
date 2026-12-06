@@ -15,7 +15,7 @@ Standalone reproducible Python package, zero-frame-latency video filter CLI, PyT
 
 - **Exact Integer Window Sweep (`W=1..6`, 30 fps):** `ALL4` rises monotonically `0/4 (W=1) -> 1/4 (W=2) -> 2/4 (W=3) -> 4/4 (W=4) -> 4/4 (W=5, peak VMAF 71.12) -> 4/4 (W=6)`.
 - **Decoupled Red Ablations (8 red clips):** `no_ered_only` `2/8` IRIS -> `no_cliff_only` `7/8` IRIS -> `CM-TEP-Ray` `8/8` (`VMAF 90.56`) -> `CM-TEP-KKT` `8/8` (`VMAF 92.19`).
-- **Suite E Real-World Xiph.org 9:16 Camera Footage (`foreman`, `bus`, `stefan`, `mobile`):** `CM-TEP-KKT` and `SafeNet v5` preserve all 4 natural-motion negative controls at `99.97` VMAF (`4/4` IRIS). On the 4 moving real-scene flash positives, `legacy_strong` fails `2/4` IRIS (`0/4` ALL4), static-ring CM-TEP/SafeNet achieve `4/4` ALL4, and enabling Farneback optical-flow ring warping doubles VMAF (`CM-TEP-KKT`: `14.68 -> 28.93`, SSIM `0.6558 -> 0.7645`, `PSNRout 19.39 -> 24.96 dB`, `4/4` EA IRIS & BT.1702 pass).
+- **Suite E Flash Overlays on Xiph.org 9:16 Camera Bases (`foreman`, `bus`, `stefan`, `mobile`):** Static and warped `CM-TEP-KKT` and `SafeNet v5` preserve all 4 unmodified natural-motion controls at `99.97` VMAF (`SSIM 1.0000`, `4/4` IRIS/BT). On the 4 moving-camera flash overlays, `legacy_strong` passes `2/4` IRIS (`0/4` ALL4), static-ring CM-TEP/SafeNet pass `4/4` ALL4, and enabling Farneback optical-flow ring warping raises `CM-TEP-KKT` VMAF from `14.68` to `28.93` (`SSIM 0.6558 -> 0.7645`, `PSNRout 19.39 -> 24.96 dB`, `4/4` EA IRIS & BT pass, with static-pixel `ALL4` shifting from `4/4` to `1/4`).
 - **Cross-Codec Resilience (H.264 CRF 16/23/28 + HEVC CRF 23, 12 runs):** `CM-TEP` `12/12` vs. `legacy_strong` `4/12`.
 
 ## Quickstart, CLI, and Unit Tests

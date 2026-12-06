@@ -12,44 +12,44 @@
 \title{Causal Multi-Constraint Temporal Envelope Projection and Differentiable Safety Layers for Dual-Standard Photosensitive Flash Mitigation in Short-Form Video}
 
 \author{Kyungdon Moon%
-\thanks{Manuscript prepared for zero-APC journal submission (\textit{Signal Processing: Image Communication} / \textit{Signal, Image and Video Processing} / \textit{IPOL} / \textit{ETRI Journal}). Code, CLI, unit tests, checkpoints, and archived results: \texttt{softreel-safenet-cmtep}.}}
+\thanks{Standalone code, CLI, unit tests, trained weights, and archived result tables: \texttt{softreel-safenet-cmtep}.}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Automated mitigation of photosensitive luminance and saturated-red flashes in vertical (9:16) short-form video fails under independent multi-frame compliance engines for three coupled reasons: (i)~multi-frame staircase climbing under short temporal windows, (ii)~unconstrained high-frequency detail restoration pushing pixels back outside the safe temporal envelope, and (iii)~divergence between W3C WCAG 2.2 chromaticity definitions (CIE 1976 $\Delta u'v' > 0.2$ with $R/(R+G+B)\ge 0.8$) and the open-source Electronic Arts IRIS 1.1.0 engine, which zeroes $320\max(0, R-G-B)$ discontinuously whenever $R/(R+G+B) < 0.8$. We present \textbf{Causal Multi-Constraint Temporal Envelope Projection (CM-TEP)}, a zero-frame-latency, $O(W)$-memory closed-form linear-sRGB projection enforcing an exact integer $W$-frame luminance ring-envelope ($W=\lceil f_s / (2f_{\min})\rceil$), an exact projective $\Delta u'v'$ chord bound, an independent $W$-frame linear red-excess ring-envelope, a closed-form linear half-space guard against the $R/(R+G+B)=0.8$ saturation cliff, and convex-combination bounded detail restoration. We further formulate a minimum-distortion KKT orthogonal polytope variant (\texttt{CM-TEP-KKT}) with a causal 2.5~Hz frequency gate and Farneback optical-flow ring warping, and embed CM-TEP as a differentiable PyTorch safety layer inside a 45,979-parameter projection-residual-gated neural perceptual refiner (\texttt{SafeNet-DiffCMTEP}) compared directly against an identical soft-penalty neural baseline (\texttt{Neural-SoftPenalty}). Evaluated by four executed detectors---official EA IRIS 1.1.0, \texttt{pse\_bt1702}, \texttt{pv50}, and \texttt{pv167}---across 9 pilot clips (Suite~A), 10 textured 9:16 clips (Suite~B), 60 cross-codec runs spanning H.264 CRF 16/23/28 and HEVC CRF 23 (Suite~C), 4 multi-frame-rate/motion/cut clips at 24/30/60~fps (Suite~D), and 8 real-world Xiph.org 9:16 camera sequences (Suite~E: 4 natural motion negative controls + 4 natural-scene flash positives), \texttt{SafeNet-DiffCMTEP v5} (projection-residual-gated + 2.5~Hz gate) achieves \textbf{9/9 Suite~B ALL4} (VMAF 77.92, surpassing analytical \texttt{CM-TEP-Ray}'s 76.73), \textbf{4/4 Suite~D ALL4} (VMAF 60.02 vs.\ 58.58), \textbf{4/4 Suite~E ALL4}, untouched safe 2~Hz flashes (VMAF 97.43 vs.\ 83.67), and untouched real-world negative controls (mean VMAF 99.97, 4/4 IRIS pass). By contrast, identical-capacity \texttt{Neural-SoftPenalty} drops to 3/9 Suite~B ALL4 (VMAF 58.44) and 1/4 Suite~D/E ALL4. On fast-panning real-world Suite~E positives, enabling optical-flow ring warping doubles VMAF (\texttt{CM-TEP-KKT}: 14.68 $\to$ 28.93, SSIM 0.6558 $\to$ 0.7645, background PSNR 19.39 $\to$ 24.96~dB) while retaining 4/4 EA IRIS and BT.1702 compliance where legacy filtering fails 2/4.
+Automated mitigation of photosensitive luminance and saturated-red flashes in vertical (9:16) short-form video fails under independent multi-frame compliance detectors for three reasons: multi-frame staircase climbing under short temporal windows, detail-restoration relapse outside the safe temporal envelope, and divergence between W3C WCAG 2.2 chromaticity criteria and Electronic Arts IRIS 1.1.0, which zeroes $320\max(0, R-G-B)$ whenever $R/(R+G+B)<0.8$. We introduce \textbf{Causal Multi-Constraint Temporal Envelope Projection (CM-TEP)}, a zero-lookahead, $O(W)$-memory linear-sRGB projection enforcing an exact integer $W$-frame luminance ring-envelope, a projective CIE 1976 $\Delta u'v'$ chord bound, an independent $W$-frame linear red-excess ring-envelope, a half-space guard against the $0.8$ saturation cliff, and convex-combination bounded detail restoration. We further evaluate two alternating orthogonal projections with exact ray retraction (\texttt{CM-TEP-KKT}), a causal 2.5~Hz frequency gate, Farneback optical-flow ring warping, and a 45,979-parameter projection-residual-gated neural refiner coupled with a differentiable CM-TEP layer (\texttt{SafeNet-DiffCMTEP}). Across four executed detectors (EA IRIS 1.1.0, \texttt{pse\_bt1702}, \texttt{pv50}, \texttt{pv167}) spanning Suites~A--E, gated \texttt{SafeNet-DiffCMTEP v5} passes all four checks on 9/9 textured positives (VMAF 77.92, SSIM 0.8389), 4/4 multi-rate/motion/cut positives (VMAF 60.02, SSIM 0.8116), and 4/4 static real-background flash overlays, while preserving safe 2~Hz flashes (VMAF 97.43) and four unmodified Xiph.org camera clips (VMAF 99.97, 4/4 IRIS). On four moving-camera flash overlays, optical-flow ring warping raises \texttt{CM-TEP-KKT} VMAF from 14.68 to 28.93 (SSIM 0.6558 to 0.7645) with 4/4 IRIS and BT-check passes while four-detector passes drop from 4/4 to 1/4 due to non-motion-compensated pixel probes.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Photosensitive epilepsy, video flash mitigation, ITU-R BT.1702-3, WCAG 2.2, EA IRIS, temporal envelope projection, differentiable safety layer, short-form video.
+Photosensitive epilepsy, video flash mitigation, ITU-R BT.1702-3, WCAG 2.2, EA IRIS, temporal envelope projection.
 \end{IEEEkeywords}
 
 \section{Introduction}
-High-luminance strobes and saturated-red transitions in mobile 9:16 short-form video are documented triggers for photosensitive individuals~\cite{fisher2005review,harding2005consensus}. Broadcast and accessibility standards---ITU-R BT.1702-3~\cite{itu2023bt1702}, ISO 9241-391:2016~\cite{iso2016photosensitive}, and W3C WCAG 2.2 SC 2.3.1~\cite{w3c2024wcag22}---specify quantitative flash boundaries, and Electronic Arts IRIS 1.1.0~\cite{ea2024iris} provides an open-source compliance checker.
+High-luminance strobes and saturated-red transitions in mobile 9:16 short-form video are documented photoparoxysmal triggers~\cite{fisher2005review,harding2005consensus}. Broadcast and accessibility standards---ITU-R BT.1702-3~\cite{itu2023bt1702}, ISO 9241-391:2016~\cite{iso2016photosensitive}, and W3C WCAG 2.2 SC 2.3.1~\cite{w3c2024wcag22}---specify quantitative flash boundaries, and Electronic Arts IRIS 1.1.0~\cite{ea2024iris} provides an open-source automated compliance checker.
 
-Existing automated mitigation methods~\cite{softreelPilotRepo,moon2026softreel,kaya2025flashing,pendyala2025flashguard} rely on exponential moving averages, 1-frame slew limiters, or unconstrained spatial detail restoration. Audited under independent multi-frame evaluators, they exhibit three failure modes: (1)~multi-frame staircase climbing when window length $W$ under-covers a 3.33--3.75~Hz half-period; (2)~detail-restoration relapse where adding high-frequency contrast pushes active pixels back across $20\text{ cd/m}^2$; and (3)~dual-standard chromaticity divergence coupled with a discontinuous zero-clamp at $R/(R+G+B)=0.80$ in EA IRIS 1.1.0 (\texttt{src/RedSaturation.h}, \texttt{src/Flash.cpp}). Moreover, pure deep-learning filters trained with soft compliance penalties cannot guarantee zero-violation outputs on unseen frequencies, frame rates, or real camera scenes.
+Existing mitigation pipelines~\cite{softreelPilotRepo,moon2026softreel,kaya2025flashing,pendyala2025flashguard} rely on exponential moving averages, 1-frame slew limiters, or unconstrained spatial detail restoration. Audited under independent multi-frame evaluators, they exhibit three failure modes: (1)~multi-frame staircase climbing when window length $W$ under-covers a 3.33--3.75~Hz half-period; (2)~detail-restoration relapse where adding high-frequency contrast pushes active pixels back across $20\text{ cd/m}^2$; and (3)~dual-standard chromaticity divergence coupled with a discontinuous zero-clamp at $R/(R+G+B)=0.80$ in EA IRIS 1.1.0 (\texttt{src/RedSaturation.h}, \texttt{src/Flash.cpp}). Moreover, neural filters trained only with soft compliance penalties fail to prevent envelope violations on unseen flash rates or frame rates.
 
 This paper introduces \textbf{CM-TEP} and its projection-residual-gated differentiable neural-hybrid extension \textbf{SafeNet-DiffCMTEP}:
 \begin{enumerate}
-\item \textbf{Exact Integer-Window Staircase Bound (Section~\ref{sec:method}):} We prove why $W \ge \lceil f_s / (2f_{\min})\rceil$ prevents staircase climbing and verify exact integer sweeps $W \in \{1,\dots,6\}$ at 30~fps plus automatic scaling to 24~fps ($W=4$) and 60~fps ($W=10$).
-\item \textbf{Dual Chromaticity Projection and Saturation-Cliff Guard:} We combine an exact rational projective CIE 1976 $\Delta u'v'$ chord bound, an independent $W$-frame linear red-excess ring-envelope, and a closed-form linear half-space guard $R \ge 4.6(G+B)$ preventing step drops across EA IRIS's 0.80 gate, verified via decoupled ablations.
-\item \textbf{Projection-Residual-Gated \texttt{SafeNet-DiffCMTEP}, KKT Projection, 2.5~Hz Gate, and Real-World Camera Validation (Suites A--E):} Gating the 45,979-parameter CNN strictly by projection activity $\|X_{\text{in}}-B_{\text{kkt}}\|_1$ eliminates background corruption, enabling \texttt{SafeNet-DiffCMTEP v5} to surpass analytical \texttt{CM-TEP-Ray} in VMAF on Suites~B and~D while achieving 100\% \texttt{ALL4} compliance; on real-world Xiph.org 9:16 sequences~\cite{xiph_derf}, we quantify both 99.97-VMAF negative-control preservation and optical-flow ring-warping gains under fast camera motion.
+\item \textbf{Exact Integer-Window Staircase Analysis (Section~\ref{sec:method}):} We formulate the conditional multi-frame bound requiring $W \ge \lceil f_s / (2f_{\min})\rceil$ and test exact integer sweeps $W \in \{1,\dots,6\}$ at 30~fps alongside 24~fps ($W=4$) and 60~fps ($W=10$).
+\item \textbf{Dual Chromaticity Projection and Saturation-Cliff Guard:} We combine an exact rational projective CIE 1976 $\Delta u'v'$ chord bound, an independent $W$-frame linear red-excess ring-envelope, and a linear half-space guard $R \ge 4.6(G+B)$ against EA IRIS's 0.80 cliff, verified via decoupled red ablations.
+\item \textbf{Projection-Residual-Gated \texttt{SafeNet-DiffCMTEP}, Alternating Projection, 2.5~Hz Gate, and Moving-Camera Overlays (Suites A--E):} Gating a 45,979-parameter CNN by projection activity $\|X_{\text{in}}-B_{\text{kkt}}\|_1$ avoids perturbing already-safe pixels; on public Xiph.org camera bases~\cite{xiph_derf}, we quantify both reference similarity on unmodified motion clips and the fidelity vs.\ static-probe trade-off of optical-flow ring warping on flash overlays.
 \end{enumerate}
 
 \section{Standards Comparison and Exact Implementations}
-Table~\ref{tab:standards} contrasts normative documents against the shipped EA IRIS 1.1.0 implementation (commit \texttt{fd3e09e4}). W3C WCAG 2.2 (12 December 2024 Recommendation glossary working definition)~\cite{w3c2024wcag22} defines saturated-red opposing transitions using an endpoint $R/(R+G+B)\ge 0.8$ and CIE 1976 UCS distance $\sqrt{(\Delta u')^2+(\Delta v')^2}>0.2$. ITU-R BT.1702-3 (November 2023)~\cite{itu2023bt1702} Annex~1 identifies transitions to/from saturated red regardless of luminance and uses $>25\%$ display area and $>3$ flashes/s (with the $1/17$ Michelson branch reserved for HDR programmes), while Annex~3 requests explicit numerical red criteria without prescribing the CIE formula itself. By contrast, EA IRIS 1.1.0~\cite{ea2024iris} computes $320\max(0, R-G-B)$ in linear inverse-sRGB RGB when $R/(R+G+B)\ge 0.8$ and sets the channel to $0$ outside that gate, comparing accumulated differences against $\ge 20$.
+Table~\ref{tab:standards} contrasts the triggering criteria in normative documents against the shipped EA IRIS 1.1.0 implementation (commit \texttt{fd3e09e4}). W3C WCAG 2.2 (12 December 2024 Recommendation glossary working definition)~\cite{w3c2024wcag22} defines saturated-red opposing transitions using an endpoint $R/(R+G+B)\ge 0.8$ and CIE 1976 UCS distance $\sqrt{(\Delta u')^2+(\Delta v')^2}>0.2$. ITU-R BT.1702-3 (November 2023)~\cite{itu2023bt1702} Annex~1 specifies SDR luminance changes $\Delta Y \ge 20\text{ cd/m}^2$ when the darker state is $<160\text{ cd/m}^2$ ($200\text{ cd/m}^2$ reference white), $>25\%$ display area, and $>3$ flashes/s (reserving the $1/17$ Michelson branch for HDR programmes), flags saturated-red transitions regardless of luminance, and in Annex~3 calls for explicit red criteria without prescribing the CIE formula itself. By contrast, EA IRIS 1.1.0~\cite{ea2024iris} computes $320\max(0, R-G-B)$ in linear inverse-sRGB RGB when $R/(R+G+B)\ge 0.8$ and sets the channel to $0$ outside that gate, comparing accumulated differences against $\ge 20$.
 
 \begin{table}[t]
 \centering
-\caption{Normative Standards vs.\ EA IRIS 1.1.0 Implementation (SDR).}
+\caption{Triggering Criteria in Normative Standards vs.\ EA IRIS 1.1.0 (SDR).}
 \label{tab:standards}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}p{2.2cm}p{3.0cm}p{3.4cm}@{}}
+\begin{tabular}{@{}p{2.2cm}p{3.1cm}p{3.4cm}@{}}
 \toprule
-Source & Luminance / Area / Rate & Saturated-Red Criterion \\
+Source & Luminance / Area / Rate Trigger & Saturated-Red Trigger \\
 \midrule
-ITU-R BT.1702-3~\cite{itu2023bt1702} & $\Delta Y \ge 20\text{ cd/m}^2$ ($200\text{ cd/m}^2$ white), $>25\%$, $>3$/s & Annex 1 flags saturated red; Annex 3 requests explicit metric \\
+ITU-R BT.1702-3~\cite{itu2023bt1702} & $\Delta Y \ge 20\text{ cd/m}^2$ (darker $<160\text{ cd/m}^2$, $200\text{ cd/m}^2$ white), $>25\%$, $>3$/s & Annex 1 flags saturated red; Annex 3 requests explicit metric \\
 WCAG 2.2 SC 2.3.1~\cite{w3c2024wcag22} & $\Delta L_{\text{rel}} \ge 0.10$ (darker $<0.80$), $>25\%$ of $10^\circ$, $>3$/s & Glossary: $R/(R+G+B)\ge 0.8$ and CIE 1976 $\Delta u'v' > 0.2$ \\
 EA IRIS 1.1.0~\cite{ea2024iris} & Relative lum., area $\ge 0.25$, 1~s sliding transitions & $320\max(0,R-G-B)$ gated to $0$ if $R/(R+G+B)<0.8$; acc.\ diff $\ge 20$ \\
 \bottomrule
@@ -57,7 +57,7 @@ EA IRIS 1.1.0~\cite{ea2024iris} & Relative lum., area $\ge 0.25$, 1~s sliding tr
 \end{table}
 
 \section{Method}\label{sec:method}
-Let $X_t \in [0,1]^{H\times W_x\times 3}$ be the linear inverse-sRGB frame at index $t$, $Y(X)=0.2126R+0.7152G+0.0722B$, $e(X)=R-G-B$, and $E_{\text{red}}(X)=\max(0,e(X))$. On non-cut frames inside active mask $\Omega_t=\{p: A_t(p)>10^{-3}\}$, CM-TEP maintains FIFO rings $\mathcal{R}_Y(t),\mathcal{R}_E(t)$ of exact integer length $W = \max(1, \lceil f_s T_{\text{hist}}/1000 - 10^{-4}\rceil)$ (explicitly overridden by \texttt{history\_frames} during sweeps).
+Let $X_t \in [0,1]^{H\times W_x\times 3}$ be the linear inverse-sRGB frame at index $t$, $Y(X)=0.2126R+0.7152G+0.0722B$, $e(X)=R-G-B$, and $E_{\text{red}}(X)=\max(0,e(X))$. On non-cut frames inside active mask $\Omega_t=\{p: A_t(p)>10^{-3}\}$, CM-TEP maintains FIFO rings $\mathcal{R}_Y(t),\mathcal{R}_E(t)$ of exact integer length $W = \max(1, \lceil f_s T_{\text{hist}}/1000 - 10^{-4}\rceil)$ (explicitly overridden by \texttt{history\_frames} during integer sweeps).
 
 \subsection{Multi-Frame Ring-Envelope and Staircase Bound}
 With luminance budget $\delta_Y = \Delta_{\text{lum}}/200$ (default $16/200=0.08$, reserving $4\text{ cd/m}^2$ codec margin) and red-excess budget $\delta_r = 15/320$:
@@ -67,7 +67,7 @@ y_{\text{lo}} = \max_{s\in \mathcal{R}_Y} Y_s - \delta_Y, \qquad y_{\text{hi}} =
 with bounded-rate fallback $[Y(P)-\delta_Y/W,\ Y(P)+\delta_Y/W]$ on infeasible onset pixels where $y_{\text{lo}}>y_{\text{hi}}$ or $Y(P)\notin[y_{\text{lo}},y_{\text{hi}}]$, and identically $[e_{\text{lo}}, e_{\text{hi}}]$ for $\mathcal{R}_E$.
 
 \begin{proposition}[Conditional Multi-Frame Staircase Prevention]
-Conditioned on active mask $\Omega_t$, non-cut frame $c_t=0$, and a feasible ring ($\max \mathcal{R}_Y - \min \mathcal{R}_Y \le \delta_Y$), projecting $Y(X_t^{\text{out}}) \in [y_{\text{lo}}, y_{\text{hi}}]$ preserves $\max \mathcal{R}_Y(t+1)-\min \mathcal{R}_Y(t+1)\le \delta_Y$ inductively, precluding pre-encode peak-to-valley excursions $>\delta_Y$ over any span $\le W/f_s$. For $f \ge f_{\min}=3$~Hz, $W \ge \lceil f_s/(2f_{\min})\rceil$ ($W=5$ at 30~fps, $W=10$ at 60~fps, $W=4$ at 24~fps).
+Conditioned on a fixed pixel remaining inside $\Omega_t$ across the interval with no scene-cut reset ($c_t=0$) and a feasible ring ($\max \mathcal{R}_Y - \min \mathcal{R}_Y \le \delta_Y$), projecting $Y(X_t^{\text{out}}) \in [y_{\text{lo}}, y_{\text{hi}}]$ preserves $\max \mathcal{R}_Y(t+1)-\min \mathcal{R}_Y(t+1)\le \delta_Y$ inductively, precluding pre-encode peak-to-valley excursions $>\delta_Y$ over any span $\le W/f_s$. For $f \ge f_{\min}=3$~Hz, $W \ge \lceil f_s/(2f_{\min})\rceil$ ($W=5$ at 30~fps, $W=10$ at 60~fps, $W=4$ at 24~fps).
 \end{proposition}
 
 \subsection{Dual Chromaticity Bounds and Saturation-Cliff Guard}
@@ -81,32 +81,32 @@ k_{\text{exit}} = \mathrm{clip}\!\left(\frac{g_0}{g_0 - g_1}, 0, 1\right) \\
 \end{multline}
 and symmetrically $k_{\text{enter}}$ for upward cliff crossings, giving $k_{\text{all}} = \min(k_Y, k_c, k_{\text{red}}^{(0)}, k_{\text{exit}}, k_{\text{enter}})$.
 
-\subsection{KKT Projection, 2.5~Hz Gate, Motion Warp, and Gated SafeNet}
-\texttt{CM-TEP-KKT} applies two alternating orthogonal half-space projections along $w_Y=[0.2126,0.7152,0.0722]$ and $w_R=[1,-1,-1]$, followed by exact feasibility retraction via $k_{\text{all}}$. A causal 2.5~Hz frequency gate requires $\ge 5$ qualifying transitions in the trailing 1.0~s window ($>2.0$~Hz, below the 6-transition/3~Hz limit) before arming. For moving cameras, optional half-resolution Farneback optical-flow warping aligns $\mathcal{R}_Y$, $\mathcal{R}_E$, and $P$ to the current frame whenever median flow lies in $[0.75, 35.0]$~px.
+\subsection{Alternating Projection, 2.5~Hz Gate, Motion Warp, and Gated SafeNet}
+\texttt{CM-TEP-KKT} applies two alternating orthogonal half-space projections along $w_Y=[0.2126,0.7152,0.0722]$ and $w_R=[1,-1,-1]$, followed by exact feasibility ray retraction via $k_{\text{all}}$ to enforce $[0,1]^3$, $\Delta u'v'$, and saturation-cliff boundaries. A causal 2.5~Hz frequency gate requires $\ge 5$ qualifying transitions in the trailing 1.0~s window ($>2.0$~Hz, below the 6-transition/3~Hz limit) before arming (introducing causal arming latency while keeping lookahead strictly zero frames). For moving cameras, optional half-resolution Farneback optical-flow warping aligns $\mathcal{R}_Y$, $\mathcal{R}_E$, and $P$ whenever median flow lies in $[0.75, 35.0]$~px.
 
-To test learned perceptual refinement against pure rule-based clamping, \texttt{SafeNet-DiffCMTEP} couples a 45,979-parameter PyTorch residual CNN (10-channel input $[X_{\text{in}}, B_{\text{kkt}}, X_{\text{in}}-B_{\text{kkt}}, y_{\text{hi}}-y_{\text{lo}}]$, three GroupNorm-GELU residual blocks, zero-initialized output layer) with \texttt{DifferentiableCMTEPLayer} $\Pi_{\mathcal{C}_t}$. To prevent the CNN from perturbing pixels already inside the safe envelope, our v5 model multiplies the neural residual by a differentiable projection-activity gate $a = \mathrm{clip}(\|X_{\text{in}}-B_{\text{kkt}}\|_1 / 0.045, 0, 1)$:
+To evaluate learned refinement under hard projection constraints, \texttt{SafeNet-DiffCMTEP} couples a 45,979-parameter PyTorch residual CNN (10-channel input $\mathbf{u}_t=[X_{\text{in}}, B_{\text{kkt}}, X_{\text{in}}-B_{\text{kkt}}, y_{\text{hi}}-y_{\text{lo}}]$, three GroupNorm-GELU residual blocks, zero-initialized output layer) with \texttt{DifferentiableCMTEPLayer} $\Pi_{\mathcal{C}_t}$. To prevent perturbing pixels already inside the safe envelope, v5 multiplies the neural residual by a differentiable projection-activity gate $a = \mathrm{clip}(\|X_{\text{in}}-B_{\text{kkt}}\|_1 / 0.045, 0, 1)$:
 \begin{equation}
-X_t^{\text{out}} = \Pi_{\mathcal{C}_t}\!\left(B_{\text{kkt}} + 0.5\,a\,\tanh f_\theta(\mathbf{u}_t)\right),
+X_t^{\text{out}} = \Pi_{\mathcal{C}_t}\!\left(B_{\text{kkt}} + 0.5\,a\,\tanh f_\theta(\mathbf{u}_t)\right).
 \end{equation}
-where $\mathbf{u}_t = [X_{\text{in}}, B_{\text{kkt}}, X_{\text{in}}-B_{\text{kkt}}, y_{\text{hi}}-y_{\text{lo}}]$. We train \texttt{SafeNet-DiffCMTEP} end-to-end through $\Pi_{\mathcal{C}_t}$ (v4 ungated: 100 steps; v5 residual-gated: 200 AdamW steps with L1 + gradient + local SSIM loss) on strictly independent synthetic Fourier/checkerboard flash patches (zero overlap with Suites A--E), alongside identical-capacity \texttt{Neural-SoftPenalty} CNNs trained with hinge compliance penalties instead of $\Pi_{\mathcal{C}_t}$.
+We train \texttt{SafeNet-DiffCMTEP} end-to-end through $\Pi_{\mathcal{C}_t}$ using a separate synthetic Fourier/checkerboard patch generator (v4 ungated: seed 2026, 100 steps; v5 gated: seed 2027, 200 AdamW steps with L1 + gradient + local SSIM loss), alongside identical-capacity \texttt{Neural-SoftPenalty} CNNs trained with hinge compliance penalties instead of $\Pi_{\mathcal{C}_t}$.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.96\textwidth]{figures/fig5_v4_ai_vs_analytical_and_ablations.pdf}
-\caption{(a) Projection-residual-gated \texttt{SafeNet-DiffCMTEP v5} vs.\ ungated v4, soft-penalty AI, and analytical CM-TEP on Suites~B and~D; (b) decoupled $E_{\text{red}}$ ring vs.\ saturation-cliff ablations across 8 red clips; (c) Suite~E real-world Xiph.org 9:16 camera footage showing optical-flow ring-warping gains.}
+\caption{(a) Projection-residual-gated \texttt{SafeNet-DiffCMTEP v5} vs.\ ungated v4, soft-penalty AI, and analytical CM-TEP on Suites~B and~D; (b) decoupled $E_{\text{red}}$ ring vs.\ saturation-cliff ablations across 8 red clips; (c) Suite~E flash overlays on Xiph.org 9:16 camera bases showing optical-flow ring-warping gains and pass counts.}
 \label{fig:v4}
 \end{figure*}
 
 \section{Experiments and Results}
-We grade every H.264/HEVC output using four executed detectors: official EA IRIS 1.1.0~\cite{ea2024iris}, \texttt{pse\_bt1702} (ITU-R BT.1702-3 SDR flash/red), \texttt{pv50}, and \texttt{pv167} (\texttt{ALL4} denotes simultaneous pass across all four), plus CFR-aligned FFmpeg \texttt{libvmaf}~\cite{li2016vmaf}, SSIM, and non-flash background PSNR (\texttt{PSNRout}). Negative-control regression counts any new BT/IRIS failure relative to \texttt{orig}.
+We grade every H.264/HEVC output using four executed detectors: official EA IRIS 1.1.0~\cite{ea2024iris}, local \texttt{pse\_bt1702} (ITU-R BT.1702-3 SDR flash/red check), \texttt{pv50}, and \texttt{pv167} (\texttt{ALL4} denotes simultaneous pass across all four). VMAF~\cite{li2016vmaf} and SSIM are measured on CFR-aligned encoded MP4 outputs; \texttt{PSNRout} and frame-difference attenuation proxy \texttt{drag} compare pre-encode filtered frames against source frames (post-encode decoded frames where cached MP4s were evaluated in v5).
 
 \subsection{Exact Integer $W=1\dots 6$ Sweep (Suite B Luminance)}
-Fig.~\ref{fig:w_sweep} reports exact integer $W_{\text{frames}}\in\{1,\dots,6\}$ across 3.33--7.50~Hz textured strobes at 30~fps (H.264 CRF~23). Compliance rises monotonically from 0/4 ($W=1$, VMAF 63.21) $\to$ 1/4 ($W=2$, 66.02) $\to$ 2/4 ($W=3$, 68.22) $\to$ 4/4 ($W=4$, 69.53) $\to$ \textbf{4/4 at $W=5$ (peak VMAF 71.12)} and saturates at $W=6$ (71.05), confirming Proposition~1.
+Fig.~\ref{fig:w_sweep} reports exact integer $W_{\text{frames}}\in\{1,\dots,6\}$ across four 3.33--7.50~Hz textured strobes at 30~fps (H.264 CRF~23). Compliance rises monotonically from 0/4 ($W=1$, VMAF 63.21) $\to$ 1/4 ($W=2$, 66.02) $\to$ 2/4 ($W=3$, 68.22) $\to$ 4/4 ($W=4$, 69.53) $\to$ \textbf{4/4 at $W=5$ (peak VMAF 71.12)} and saturates at $W=6$ (71.05), illustrating Proposition~1 on this 4-clip sweep.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/fig1_freq_window_phase.pdf}
-\caption{Exact integer-frame ($W=1\dots 6$) compliance phase diagram across 3.33--7.50~Hz textured 9:16 strobes (30~fps, CRF~23).}
+\caption{Exact integer-frame ($W=1\dots 6$) compliance phase diagram across four 3.33--7.50~Hz textured 9:16 strobes (30~fps, CRF~23).}
 \label{fig:w_sweep}
 \end{figure}
 
@@ -120,25 +120,25 @@ Fig.~\ref{fig:w_sweep} reports exact integer $W_{\text{frames}}\in\{1,\dots,6\}$
 Method & B: IRIS & B: ALL4 & B: VMAF & B: SSIM & D: IRIS & D: ALL4 & D: VMAF & D: SSIM & \texttt{02\_2hz} VMAF \\
 \midrule
 Unprocessed (\texttt{orig}) & 0/9 & 0/9 & 100.00 & 1.0000 & 0/4 & 0/4 & 100.00 & 1.0000 & 100.00 \\
-Global Dim & 3/9 & 0/9 & 73.59 & 0.8588 & --- & --- & --- & --- & --- \\
-SoftReel Default & 9/9 & 4/9 & 75.12 & 0.8693 & --- & --- & --- & --- & --- \\
-SoftReel Strong & 6/9 & 4/9 & 79.38 & 0.8758 & --- & --- & --- & --- & 87.73 \\
-\texttt{Neural-SoftPenalty v4} (ungated AI) & 1/9 & 1/9 & 57.58 & 0.7359 & 1/4 & 0/4 & 34.31 & 0.7082 & 97.43 \\
-\texttt{Neural-SoftPenalty v5} (gated AI) & 6/9 & 3/9 & 58.44 & 0.7034 & 2/4 & 1/4 & 35.82 & 0.7126 & --- \\
-\texttt{SafeNet-DiffCMTEP v4} (ungated hybrid) & \textbf{9/9} & 8/9 & 73.78 & 0.7913 & \textbf{4/4} & \textbf{4/4} & 52.53 & 0.7859 & 97.43 \\
-\texttt{CM-TEP-KKT} (+2.5~Hz gate) & \textbf{9/9} & 4/9 & \textbf{79.84} & 0.8684 & \textbf{4/4} & 1/4 & \textbf{62.03} & 0.8535 & \textbf{97.43} \\
-\texttt{CM-TEP-Ray} ($W=5$, immediate) & \textbf{9/9} & \textbf{9/9} & 76.73 & \textbf{0.8724} & \textbf{4/4} & \textbf{4/4} & 58.58 & 0.8442 & 83.67 \\
+Global Dim & 3/9 & 0/9 & 73.59 & 0.9659 & --- & --- & --- & --- & --- \\
+SoftReel Default & 9/9 & 4/9 & 75.12 & 0.8745 & --- & --- & --- & --- & --- \\
+SoftReel Strong & 6/9 & 4/9 & 79.38 & 0.9136 & --- & --- & --- & --- & 87.73 \\
+\texttt{Neural-SoftPenalty v4} (ungated AI) & 1/9 & 1/9 & 57.58 & 0.7359 & 1/4 & 0/4 & 34.31 & 0.6801 & 97.43 \\
+\texttt{Neural-SoftPenalty v5} (gated AI, imm.) & 6/9 & 3/9 & 58.44 & 0.7056 & 2/4 & 1/4 & 35.82 & 0.7126 & --- \\
+\texttt{SafeNet-DiffCMTEP v4} (ungated hybrid) & \textbf{9/9} & 8/9 & 73.78 & 0.7913 & \textbf{4/4} & \textbf{4/4} & 52.53 & 0.7884 & 97.43 \\
+\texttt{CM-TEP-KKT} (+2.5~Hz gate) & \textbf{9/9} & 4/9 & \textbf{79.84} & 0.8684 & \textbf{4/4} & 1/4 & \textbf{62.03} & 0.8284 & \textbf{97.43} \\
+\texttt{CM-TEP-Ray} ($W=5$, immediate) & \textbf{9/9} & \textbf{9/9} & 76.73 & 0.8724 & \textbf{4/4} & \textbf{4/4} & 58.58 & 0.8478 & 83.67 \\
 \textbf{\texttt{SafeNet-DiffCMTEP v5} (gated + 2.5~Hz)} & \textbf{9/9} & \textbf{9/9} & \textbf{77.92} & 0.8389 & \textbf{4/4} & \textbf{4/4} & \textbf{60.02} & 0.8116 & \textbf{97.43} \\
 \bottomrule
 \end{tabular}}
 \end{table*}
 
 \subsection{Suites A--D: Gated SafeNet vs.\ Soft-AI, Ablations, and Codecs}
-Table~\ref{tab:main} and Figs.~\ref{fig:v4} and~\ref{fig:pareto}--\ref{fig:waveform} summarize our controlled suites:
+Table~\ref{tab:main} and Figs.~\ref{fig:v4} and~\ref{fig:pareto}--\ref{fig:waveform} summarize Suites~A--D:
 \begin{itemize}
-\item \textbf{Projection-Residual Gating Unlocks Neural-Hybrid Gains:} Ungated \texttt{SafeNet-DiffCMTEP v4} perturbed safe pixels inside the dilated mask, limiting Suite~B to 8/9 \texttt{ALL4} (VMAF 73.78) and Suite~D to 52.53. Adding our projection-activity gate (\texttt{SafeNet-DiffCMTEP v5} + 2.5~Hz gate) achieves \textbf{9/9 Suite~B \texttt{ALL4} at VMAF 77.92} (+1.19 over \texttt{CM-TEP-Ray}'s 76.73, +4.14 over v4) and \textbf{4/4 Suite~D \texttt{ALL4} at VMAF 60.02} (+1.44 over \texttt{CM-TEP-Ray}), while leaving safe 2~Hz flashes (\texttt{02\_flash\_2hz}) completely untouched at \textbf{VMAF 97.43} (SSIM 1.0000). Identical-capacity \texttt{Neural-SoftPenalty v5} collapses to 3/9 Suite~B and 1/4 Suite~D \texttt{ALL4} (v4: 16.18M post-filter luminance violations).
-\item \textbf{Cross-Codec Margin \& Decoupled Red Ablations:} Across Suite~C (H.264 CRF 16/23/28 + HEVC CRF 23, Fig.~\ref{fig:codec}), \texttt{CM-TEP} achieves 12/12 \texttt{ALL4} vs.\ 4/12 for \texttt{legacy\_strong}, with 0 pre-encode active-pixel violations (Fig.~\ref{fig:waveform}). Across 8 red clips (Fig.~\ref{fig:v4}b), disabling only $E_{\text{red}}$ yields 2/8 EA IRIS pass (VMAF 89.51), disabling only the cliff guard yields 7/8 (failing \texttt{07\_iso\_red\_blue\_desat} across the 0.80 boundary), and enabling both achieves 8/8 (\texttt{Ray} 90.56, \texttt{KKT} \textbf{92.19}).
-\item \textbf{CPU Speed Scaling:} Standalone 4$\times$ multiscale $\sigma=32$ blurring accelerates filtering 23.32$\times$ at 720$\times$1280 (101.03 $\to$ 4.33~ms, MAE $1.39\times 10^{-4}$) and 12.49$\times$ at 1080$\times$1920 (103.46 $\to$ 8.28~ms, MAE $1.05\times 10^{-4}$).
+\item \textbf{Gated SafeNet v5 vs.\ Soft-Penalty AI and Analytical CM-TEP:} Ungated \texttt{SafeNet-DiffCMTEP v4} perturbed already-safe pixels inside the dilated mask, yielding 8/9 Suite~B \texttt{ALL4} (VMAF 73.78) and 52.53 Suite~D VMAF. Adding our projection-activity gate and 2.5~Hz frequency gate (\texttt{SafeNet-DiffCMTEP v5}) reaches \textbf{9/9 Suite~B \texttt{ALL4} at VMAF 77.92} (+1.19 VMAF over \texttt{CM-TEP-Ray}'s 76.73 and +4.14 over v4, though with lower SSIM: 0.8389 vs.\ 0.8724) and \textbf{4/4 Suite~D \texttt{ALL4} at VMAF 60.02} (+1.44 VMAF over \texttt{Ray}'s 58.58; SSIM 0.8116 vs.\ 0.8478). On the same v5 checkpoint, enabling the 2.5~Hz gate improves Suite~B from 8/9 \texttt{ALL4} at 67.01 VMAF (immediate) to 9/9 at 77.92, and raises safe 2~Hz \texttt{02\_flash\_2hz} from 80.83 to \textbf{97.43 VMAF} (SSIM 1.0000, \texttt{PSNRout} 53.00~dB, proxy drag 0.003). By contrast, immediate \texttt{Neural-SoftPenalty v5} passes only 3/9 Suite~B, 1/4 Suite~D, and 1/4 Suite~E \texttt{ALL4} (while v4 ungated soft AI incurs 16,178,631 active post-filter luminance violations on Suite~B).
+\item \textbf{Cross-Codec Resilience \& Decoupled Red Ablations:} Across Suite~C (3 Suite~B positives $\times$ 4 codecs: H.264 CRF 16/23/28 and HEVC CRF 23; 60 rows, Fig.~\ref{fig:codec}), all four CM-TEP luminance budgets pass 12/12 \texttt{ALL4} vs.\ 4/12 for \texttt{legacy\_strong}; Suite~B pre-encode diagnostics confirm 0 active-pixel envelope violations for \texttt{CM-TEP-Ray} (Fig.~\ref{fig:waveform}). Across 8 red clips (Fig.~\ref{fig:v4}b), disabling only $E_{\text{red}}$ passes 2/8 EA IRIS (VMAF 89.51), disabling only the cliff guard passes 7/8 (failing \texttt{07\_iso\_red\_blue\_desat}), and enabling both passes 8/8 (\texttt{Ray} 90.56, \texttt{KKT} \textbf{92.19}).
+\item \textbf{Kernel Speed Scaling:} Standalone 4$\times$ multiscale $\sigma=32$ blur timing accelerates filtering 23.32$\times$ at 720$\times$1280 (101.03 $\to$ 4.33~ms, MAE $1.39\times 10^{-4}$) and 12.49$\times$ at 1080$\times$1920 (103.46 $\to$ 8.28~ms, MAE $1.05\times 10^{-4}$).
 \end{itemize}
 
 \begin{figure}[t]
@@ -162,16 +162,16 @@ Table~\ref{tab:main} and Figs.~\ref{fig:v4} and~\ref{fig:pareto}--\ref{fig:wavef
 \label{fig:waveform}
 \end{figure}
 
-\subsection{Suite E: Real-World Public Camera Footage (Xiph.org 9:16)}
-To evaluate beyond synthetic backgrounds, Suite~E formats four standard public Xiph.org Derf camera sequences (\texttt{foreman}, \texttt{bus}, \texttt{stefan}, \texttt{mobile})~\cite{xiph_derf} to vertical 9:16 (270$\times$480, 30~fps, 90 frames): 4 unmodified natural-motion negative controls (\texttt{e01}--\texttt{e04}) plus 4 real-scene 55\%-area strobes (\texttt{e05} 5~Hz lum, \texttt{e06} 3.33~Hz lum, \texttt{e07} 5~Hz red, \texttt{e08} 4.29~Hz desaturated red--blue cliff). Table~\ref{tab:suitee} and Fig.~\ref{fig:v4}c expose two real-world properties:
+\subsection{Suite E: Flash Overlays on Xiph.org Real Camera Bases (9:16)}
+Suite~E reformats four public Xiph.org Derf camera sequences (\texttt{foreman}, \texttt{bus}, \texttt{stefan}, \texttt{mobile})~\cite{xiph_derf} to vertical 9:16 (270$\times$480, 30~fps, 90 frames): 4 unmodified natural-motion controls (\texttt{e01}--\texttt{e04}) plus 4 controlled 55\%-area strobe overlays on those same bases (\texttt{e05} 5~Hz lum, \texttt{e06} 3.33~Hz lum, \texttt{e07} 5~Hz red, \texttt{e08} 4.29~Hz desaturated red--blue cliff). Table~\ref{tab:suitee} and Fig.~\ref{fig:v4}c report paired negative and positive outcomes:
 \begin{enumerate}
-\item \textbf{Zero False-Positive Degradation on Fast Natural Motion:} On \texttt{e01}--\texttt{e04}, even unmodified \texttt{orig} triggers non-motion-compensated \texttt{pv50}/\texttt{pv167} on fast pans (\texttt{bus}, \texttt{stefan}, \texttt{mobile}), yet passes EA IRIS and BT.1702 (4/4). \texttt{CM-TEP-KKT} and \texttt{SafeNet v5} preserve all four clips virtually untouched (\textbf{mean VMAF 99.97, SSIM 1.0000, 4/4 IRIS}).
-\item \textbf{Optical-Flow Ring Warping on Moving Real Positives:} On \texttt{e05}--\texttt{e08}, \texttt{legacy\_strong} fails 2/4 EA IRIS (0/4 \texttt{ALL4}), whereas static-ring \texttt{CM-TEP} and \texttt{SafeNet v5} achieve 4/4 \texttt{ALL4} but suffer motion drag on fast panning (\texttt{KKT} VMAF 14.68, SSIM 0.6558). Enabling Farneback optical-flow ring warping doubles VMAF (\textbf{14.68 $\to$ 28.93}, SSIM \textbf{0.6558 $\to$ 0.7645}, \texttt{PSNRout} \textbf{19.39 $\to$ 24.96~dB}, drag cut $0.411\to 0.218$; \texttt{SafeNet v5+Warp} VMAF $15.75\to 25.23$, reaching 41.87 on \texttt{e06\_bus}) while retaining \textbf{4/4 EA IRIS and 4/4 BT.1702 compliance}.
+\item \textbf{Unmodified Moving Camera Controls (\texttt{e01}--\texttt{e04}):} On fast camera pans, unmodified \texttt{orig} passes EA IRIS and local BT checks on 4/4 clips but triggers non-motion-compensated \texttt{pv50}/\texttt{pv167} on 3/4 (\texttt{bus} 2.47/2.50~s, \texttt{stefan} 2.63/2.67~s, \texttt{mobile} 0.93/1.67~s). Both static and warped \texttt{CM-TEP-KKT} and \texttt{SafeNet v5} preserve all four controls at \textbf{4/4 EA IRIS/BT pass, 99.97 mean VMAF, and 1.0000 SSIM} (archived static PSNR 31.88~dB, proxy drag 0.042).
+\item \textbf{Optical-Flow Ring Warping Trade-Off on Moving Overlays (\texttt{e05}--\texttt{e08}):} \texttt{legacy\_strong} passes 2/4 EA IRIS, 3/4 BT, and 0/4 \texttt{ALL4}. Static-ring \texttt{CM-TEP-KKT} and gated \texttt{SafeNet v5} pass 4/4 \texttt{ALL4} but incur motion drag under fast pans (\texttt{KKT} VMAF 14.68, SSIM 0.6558, \texttt{PSNRout} 19.39~dB, drag 0.411). Enabling optical-flow ring warping raises \texttt{CM-TEP-KKT} VMAF from \textbf{14.68 to 28.93} (SSIM \textbf{0.6558 to 0.7645}, \texttt{PSNRout} \textbf{19.39 to 24.96~dB}, drag $0.411\to 0.218$; gated \texttt{SafeNet v5+Warp} VMAF $15.75\to 25.23$, reaching 41.87 on \texttt{e06\_bus}) while retaining \textbf{4/4 EA IRIS and 4/4 BT-check passes}, at the cost of \texttt{ALL4} dropping from 4/4 to 1/4 (only \texttt{e08} passes static-pixel \texttt{pv50}/\texttt{pv167}).
 \end{enumerate}
 
 \begin{table}[t]
 \centering
-\caption{Suite E Real-World Xiph.org 9:16 Camera Footage (4 Neg + 4 Pos, CRF~23).}
+\caption{Suite E Xiph.org 9:16 Controls (4 Neg) and Flash Overlays (4 Pos, CRF~23).}
 \label{tab:suitee}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
@@ -180,20 +180,21 @@ Method & Neg IRIS & Neg VMAF & Pos IRIS & Pos ALL4 & Pos VMAF & Pos SSIM \\
 \midrule
 Unprocessed (\texttt{orig}) & 4/4 & 100.00 & 0/4 & 0/4 & 100.00 & 1.0000 \\
 SoftReel Strong & 4/4 & 99.12 & 2/4 & 0/4 & 57.72 & 0.8938 \\
-\texttt{Neural-Soft v5} & 4/4 & \textbf{99.97} & 4/4 & 1/4 & 12.34 & 0.4870 \\
+\texttt{Neural-Soft v5} (imm.) & 4/4 & \textbf{99.97} & 4/4 & 1/4 & 12.34 & 0.4870 \\
 \texttt{CM-TEP-Ray} ($W=5$) & 4/4 & 99.12 & \textbf{4/4} & \textbf{4/4} & 12.81 & 0.6927 \\
-\texttt{SafeNet v5} (static) & 4/4 & \textbf{99.97} & \textbf{4/4} & \textbf{4/4} & 15.75 & 0.4848 \\
+\texttt{SafeNet v5} (static, imm.) & 4/4 & \textbf{99.97} & \textbf{4/4} & \textbf{4/4} & 13.58 & 0.4787 \\
+\texttt{SafeNet v5} (static, gated) & 4/4 & \textbf{99.97} & \textbf{4/4} & \textbf{4/4} & 15.75 & 0.4848 \\
 \texttt{CM-TEP-KKT} (static) & 4/4 & \textbf{99.97} & \textbf{4/4} & \textbf{4/4} & 14.68 & 0.6558 \\
-\texttt{SafeNet v5 + Warp} & 4/4 & \textbf{99.97} & \textbf{4/4} & 1/4$^\dagger$ & 25.23 & 0.6422 \\
+\texttt{SafeNet v5 + Warp} (gated) & 4/4 & \textbf{99.97} & \textbf{4/4} & 1/4$^\dagger$ & 25.23 & 0.6422 \\
 \textbf{\texttt{CM-TEP-KKT + Warp}} & \textbf{4/4} & \textbf{99.97} & \textbf{4/4} & 1/4$^\dagger$ & \textbf{28.93} & \textbf{0.7645} \\
 \bottomrule
 \end{tabular}}
 \vspace{2pt}
-\raggedright\scriptsize $^\dagger$4/4 BT.1702 \& EA IRIS PASS; static-pixel \texttt{pv50/pv167} flags fast camera pan as on \texttt{orig} negative controls.
+\raggedright\scriptsize $^\dagger$4/4 BT-check \& EA IRIS PASS; non-motion-compensated \texttt{pv50/pv167} flags fast camera pan as on 3/4 \texttt{orig} controls.
 \end{table}
 
 \section{Limitations and Conclusion}
-Compliance with EA IRIS 1.1.0, \texttt{pse\_bt1702}, and \texttt{pv167} is an engineering verification rather than clinical seizure prevention; no human-subject study was performed. While Suite~E validates real-world public camera motion, natural textures, and optical-flow ring warping, broader Creative Commons concert/gaming corpora and porting the pixelwise kernel from Python/NumPy to C++/GPU shaders for live 30~fps mobile execution remain immediate next steps. Overall, CM-TEP resolves multi-frame staircase climbing, detail relapse, and EA IRIS's 0.80 red-saturation discontinuity in closed form, while our projection-residual-gated \texttt{SafeNet-DiffCMTEP v5} demonstrates quantitatively how embedding a hard differentiable safety layer enables neural perceptual refinement to surpass analytical clamping in fidelity without sacrificing deterministic compliance.
+Passing EA IRIS 1.1.0, \texttt{pse\_bt1702}, and \texttt{pv167} verifies software detector criteria rather than clinical seizure prevention; no human-subject study was conducted. Suite~E uses controlled flash overlays on four public camera bases rather than a large native broadcast/concert corpus, and porting the pixelwise kernel from Python/NumPy to C++/GPU shaders for live 30~fps mobile execution remains future work. Within these boundaries, CM-TEP addresses multi-frame staircase climbing, detail relapse, and EA IRIS's 0.80 red-saturation cliff in closed form, while projection-residual-gated \texttt{SafeNet-DiffCMTEP v5} shows how a hard differentiable safety layer enables learned refinement without losing deterministic compliance on the tested suites.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

@@ -6,7 +6,7 @@
     "temporal_envelope_v3.py": "25f0092caf7a2275e6a18453d7c2ec6e550971a0d64530ac1a81b813ad5068af",
     "run_benchmark.py": "15048dedab2ba167aca90fbbbfbc82e61cbbbbfe12de2b31ea2a99427a31485a"
   },
-  "iris_exe": "C:\\Users\\\ubb38\uacbd\ub3c8\\Documents\\Codex\\2026-11-07\\new-chat\\work\\iris-1.1.0\\iris-1.1.0-windows-app\\IrisApp.exe",
+  "iris_exe": "<local_path>",
   "speed_benchmark": {
     "720x1280": {
       "blur_exact_ms": 101.03,
