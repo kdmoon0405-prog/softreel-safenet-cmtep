@@ -1,0 +1,103 @@
+{
+  "elapsed_s": 3446.6,
+  "orig_suite_e_negs": {
+    "e01_real_foreman_neg": {
+      "bt_pass": true,
+      "bt_failed": "",
+      "flash_s": 0.0,
+      "red_s": 0.0,
+      "wcag_flash_s": 0.0,
+      "wcag_red_s": 0.0,
+      "pv50_s": 0.0,
+      "pv167_s": 0.0
+    },
+    "e02_real_bus_neg": {
+      "bt_pass": true,
+      "bt_failed": "",
+      "flash_s": 0.0,
+      "red_s": 0.0,
+      "wcag_flash_s": 0.0,
+      "wcag_red_s": 0.0,
+      "pv50_s": 2.47,
+      "pv167_s": 2.5
+    },
+    "e03_real_stefan_neg": {
+      "bt_pass": true,
+      "bt_failed": "",
+      "flash_s": 0.0,
+      "red_s": 0.0,
+      "wcag_flash_s": 0.0,
+      "wcag_red_s": 0.0,
+      "pv50_s": 2.63,
+      "pv167_s": 2.67
+    },
+    "e04_real_mobile_neg": {
+      "bt_pass": true,
+      "bt_failed": "",
+      "flash_s": 0.0,
+      "red_s": 0.0,
+      "wcag_flash_s": 0.0,
+      "wcag_red_s": 0.0,
+      "pv50_s": 0.93,
+      "pv167_s": 1.67
+    }
+  },
+  "aggregates": {
+    "A_gated_v5": {
+      "n_pos": 0,
+      "pos_iris": 0,
+      "pos_all4": 0,
+      "pos_vmaf": null,
+      "pos_ssim": null,
+      "pos_psnr_out": null,
+      "pos_y_viol": 0,
+      "n_neg": 1,
+      "neg_iris": 1,
+      "neg_all4": 1,
+      "neg_vmaf": 97.43,
+      "neg_ssim": 1.0
+    },
+    "B_gated_v5": {
+      "n_pos": 9,
+      "pos_iris": 5,
+      "pos_all4": 2,
+      "pos_vmaf": 60.88,
+      "pos_ssim": 0.7389,
+      "pos_psnr_out": 60.0,
+      "pos_y_viol": 16979699,
+      "n_neg": 1,
+      "neg_iris": 1,
+      "neg_all4": 1,
+      "neg_vmaf": 98.23,
+      "neg_ssim": 1.0
+    },
+    "D_gated_v5": {
+      "n_pos": 4,
+      "pos_iris": 2,
+      "pos_all4": 0,
+      "pos_vmaf": 41.9,
+      "pos_ssim": 0.7389,
+      "pos_psnr_out": 60.0,
+      "pos_y_viol": 12587334,
+      "n_neg": 0,
+      "neg_iris": 0,
+      "neg_all4": 0,
+      "neg_vmaf": null,
+      "neg_ssim": null
+    },
+    "E_realworld": {
+      "n_pos": 4,
+      "pos_iris": 3,
+      "pos_all4": 1,
+      "pos_vmaf": 14.7,
+      "pos_ssim": 0.5228,
+      "pos_psnr_out": 21.16,
+      "pos_y_viol": 8085876,
+      "n_neg": 4,
+      "neg_iris": 4,
+      "neg_all4": 1,
+      "neg_vmaf": 99.97,
+      "neg_ssim": 1.0
+    }
+  }
+}

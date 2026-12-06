@@ -1,9 +1,13 @@
 cff-version: 1.2.0
 message: "If you use this software or benchmark, please cite the accompanying manuscript."
-title: "SafeNet-DiffCMTEP: Hybrid Neural Perceptual Refinement with Differentiable Multi-Constraint Temporal Envelope Projection for Photosensitive Flash Mitigation"
-version: 4.0.0
+title: "Causal Multi-Constraint Temporal Envelope Projection and Differentiable Safety Layers for Dual-Standard Photosensitive Flash Mitigation in Short-Form Video"
+authors:
+  - family-names: Moon
+    given-names: Kyungdon
+version: 5.1.0
 date-released: 2026-12-06
 license: MIT
+repository-code: "https://github.com/kdmoon0405-prog/softreel-safenet-cmtep"
 keywords:
   - photosensitive epilepsy
   - video flash mitigation
