@@ -1,0 +1,22 @@
+{
+  "train_meta": {
+    "safenet_hard": {
+      "params": 45979,
+      "steps": 100,
+      "init_loss": 0.6624,
+      "final_loss": 0.6519,
+      "train_s": 135.3,
+      "ckpt": "c:\\Users\\\ubb38\uacbd\ub3c8\\OneDrive\\\ubc14\ud0d5 \ud654\uba74\\DesignProject\\paper_softreel\\checkpoints\\safenet_diffcmtep_v4.pt"
+    },
+    "neural_soft": {
+      "params": 45979,
+      "steps": 100,
+      "init_loss": 0.6624,
+      "final_loss": 0.5468,
+      "train_s": 197.9,
+      "ckpt": "c:\\Users\\\ubb38\uacbd\ub3c8\\OneDrive\\\ubc14\ud0d5 \ud654\uba74\\DesignProject\\paper_softreel\\checkpoints\\neural_soft_penalty_v4.pt"
+    }
+  },
+  "elapsed_s": 3737.5,
+  "n_rows": 125
+}

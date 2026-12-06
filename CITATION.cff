@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software or benchmark, please cite the accompanying manuscript."
+title: "SafeNet-DiffCMTEP: Hybrid Neural Perceptual Refinement with Differentiable Multi-Constraint Temporal Envelope Projection for Photosensitive Flash Mitigation"
+version: 4.0.0
+date-released: 2026-12-06
+license: MIT
+keywords:
+  - photosensitive epilepsy
+  - video flash mitigation
+  - ITU-R BT.1702-3
+  - WCAG 2.2
+  - differentiable optimization
+  - short-form video

@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-06",
+  "elapsed_total_s": 1961.6,
+  "n_workers": 6,
+  "code_sha256": {
+    "temporal_envelope_v3.py": "25f0092caf7a2275e6a18453d7c2ec6e550971a0d64530ac1a81b813ad5068af",
+    "run_benchmark.py": "15048dedab2ba167aca90fbbbfbc82e61cbbbbfe12de2b31ea2a99427a31485a"
+  },
+  "iris_exe": "C:\\Users\\\ubb38\uacbd\ub3c8\\Documents\\Codex\\2026-11-07\\new-chat\\work\\iris-1.1.0\\iris-1.1.0-windows-app\\IrisApp.exe",
+  "speed_benchmark": {
+    "720x1280": {
+      "blur_exact_ms": 101.03,
+      "blur_fast4x_ms": 4.33,
+      "blur_speedup_x": 23.32,
+      "blur_mean_abs_err": 0.000139,
+      "e2e_exact_ms_per_frame": 1022.43,
+      "e2e_fast4x_ms_per_frame": 677.22,
+      "e2e_speedup_x": 1.51
+    },
+    "1080x1920": {
+      "blur_exact_ms": 103.46,
+      "blur_fast4x_ms": 8.28,
+      "blur_speedup_x": 12.49,
+      "blur_mean_abs_err": 0.000105,
+      "e2e_exact_ms_per_frame": 2116.33,
+      "e2e_fast4x_ms_per_frame": 1827.23,
+      "e2e_speedup_x": 1.16
+    }
+  },
+  "n_main_rows": 131,
+  "n_codec_rows": 60,
+  "saturation_cliff_guard_verified": true
+}

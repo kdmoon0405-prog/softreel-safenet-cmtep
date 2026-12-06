@@ -1,0 +1,98 @@
+# -*- coding: utf-8 -*-
+"""Unit tests verifying CM-TEP mathematical invariants and SafeNet-DiffCMTEP gradient flow."""
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+from softreel_cmtep import (
+    DifferentiableCMTEPLayer,
+    RingEnvelopeTracker,
+    SafeNetRefiner,
+    exact_window_frames,
+    linear_to_srgb,
+    srgb_to_linear,
+)
+
+
+def test_exact_window_frames_no_float_overshoot():
+    assert exact_window_frames(30.0, 33.3333) == 1
+    assert exact_window_frames(30.0, 66.6667) == 2
+    assert exact_window_frames(30.0, 100.0) == 3
+    assert exact_window_frames(30.0, 166.6667) == 5
+    assert exact_window_frames(60.0, 166.6667) == 10
+    assert exact_window_frames(24.0, 166.6667) == 4
+    assert exact_window_frames(30.0, 100.0, history_frames=5) == 5
+
+
+def test_srgb_roundtrip():
+    vals = np.arange(256, dtype=np.uint8).reshape(16, 16, 1).repeat(3, axis=2)
+    rt = linear_to_srgb(srgb_to_linear(vals))
+    assert np.array_equal(vals, rt)
+
+
+def test_proposition_1_2_3_zero_envelope_violations_and_gamut():
+    torch.manual_seed(0)
+    layer = DifferentiableCMTEPLayer(duv_step=0.0533, delta_r=15.0 / 320.0, cliff_ratio=4.6)
+    P = torch.rand(4, 3, 32, 32)
+    X_in = torch.rand(4, 3, 32, 32)
+    py = layer.lum(P)
+    per = torch.clamp(layer.ered_signed(P), min=0.0)
+    y_lo = torch.clamp(py - 0.08, 0.0, 1.0)
+    y_hi = torch.clamp(py + 0.08, 0.0, 1.0)
+    er_lo = torch.clamp(per - 15.0 / 320.0, 0.0, 1.0)
+    er_hi = torch.clamp(per + 15.0 / 320.0, 0.0, 1.0)
+
+    out = layer(X_in, P, y_lo, y_hi, er_lo, er_hi, enable_kkt=True, enable_cliff=True)
+    assert float(out.min()) >= -1e-6 and float(out.max()) <= 1.0 + 1e-6
+    yo = layer.lum(out)
+    ero = torch.clamp(layer.ered_signed(out), min=0.0)
+    assert float((yo - y_hi).max()) <= 1e-4
+    assert float((y_lo - yo).max()) <= 1e-4
+    assert float((ero - er_hi).max()) <= 1e-4
+    assert float((er_lo - ero).max()) <= 1e-4
+
+
+def test_saturation_cliff_guard_blocks_080_exit():
+    layer = DifferentiableCMTEPLayer(duv_step=0.16, delta_r=15.0 / 320.0, cliff_ratio=4.6)
+    # Desaturated red just above r/(r+g+b)=0.821 with E_red*320 > 20 -> jumping to pure blue
+    P = torch.tensor([0.30, 0.03, 0.03], dtype=torch.float32).view(1, 3, 1, 1)
+    X_blue = torch.tensor([0.04, 0.04, 0.50], dtype=torch.float32).view(1, 3, 1, 1)
+    py = layer.lum(P)
+    per = torch.clamp(layer.ered_signed(P), min=0.0)
+    out = layer(
+        X_blue, P,
+        torch.clamp(py - 0.08, 0, 1), torch.clamp(py + 0.08, 0, 1),
+        torch.clamp(per - 15.0 / 320.0, 0, 1), torch.clamp(per + 15.0 / 320.0, 0, 1),
+        enable_kkt=False, enable_cliff=True,
+    )
+    r, g, b = float(out[0, 0, 0, 0]), float(out[0, 1, 0, 0]), float(out[0, 2, 0, 0])
+    assert r / (r + g + b) >= 0.80  # Never falls off EA IRIS 0.80 cliff!
+
+
+def test_safenet_end_to_end_differentiability():
+    torch.manual_seed(42)
+    model = SafeNetRefiner(ch=16)
+    P = torch.rand(2, 3, 32, 32)
+    X = torch.rand(2, 3, 32, 32)
+    py = model.safety_layer.lum(P)
+    per = torch.clamp(model.safety_layer.ered_signed(P), min=0.0)
+    out, _ = model(
+        X, P,
+        torch.clamp(py - 0.08, 0, 1), torch.clamp(py + 0.08, 0, 1),
+        torch.clamp(per - 15.0 / 320.0, 0, 1), torch.clamp(per + 15.0 / 320.0, 0, 1),
+        hard_safety=True,
+    )
+    loss = (out - X).abs().mean()
+    loss.backward()
+    grad_norm = sum(float(p.grad.abs().sum()) for p in model.parameters() if p.grad is not None)
+    assert grad_norm > 0.0
+
+
+def test_ring_envelope_infeasible_onset_fallback():
+    tr = RingEnvelopeTracker(W=5, delta=0.08)
+    tr.reset(np.full((4, 4), 0.10, np.float32))
+    tr.append(np.full((4, 4), 0.90, np.float32))  # spread 0.80 >> 2*0.08 -> infeasible
+    lo, hi = tr.interval(np.full((4, 4), 0.90, np.float32))
+    assert np.all(lo <= hi)
+    assert np.allclose(hi - lo, 2.0 * (0.08 / 5.0), atol=1e-5)
