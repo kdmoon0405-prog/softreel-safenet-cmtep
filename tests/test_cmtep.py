@@ -146,3 +146,20 @@ def test_motion_warp_mode_runs_and_preserves_shape():
         out = flt.push_rgb(shifted)
         assert out.shape == (h, w, 3) and out.dtype == np.uint8
     assert flt.stats["frames"] == 12
+
+
+def test_080_08214_band_counterexample_blocked():
+    """Verify dual-plane cliff guard blocks 0.81 -> 0.79 transitions inside [0.80, 0.8214)."""
+    layer = DifferentiableCMTEPLayer(duv_step=0.16, delta_r=15.0 / 320.0, cliff_ratio=4.6)
+    P = torch.tensor([0.405, 0.0475, 0.0475], dtype=torch.float32).view(1, 3, 1, 1)  # r/(r+g+b) = 0.81
+    X = torch.tensor([0.395, 0.0525, 0.0525], dtype=torch.float32).view(1, 3, 1, 1)  # r/(r+g+b) = 0.79
+    py = layer.lum(P)
+    per = torch.clamp(layer.ered_signed(P), min=0.0)
+    out = layer(
+        X, P,
+        torch.clamp(py - 0.08, 0, 1), torch.clamp(py + 0.08, 0, 1),
+        torch.clamp(per - 15.0 / 320.0, 0, 1), torch.clamp(per + 15.0 / 320.0, 0, 1),
+        enable_kkt=False, enable_cliff=True,
+    )
+    r, g, b = float(out[0, 0, 0, 0]), float(out[0, 1, 0, 0]), float(out[0, 2, 0, 0])
+    assert r / (r + g + b) >= 0.80 - 1e-6

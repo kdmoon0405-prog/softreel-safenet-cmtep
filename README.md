@@ -45,7 +45,7 @@ softreel-safenet-cmtep/
 ├── scripts/
 │   └── run_synthetic_demo.py
 ├── tests/
-│   └── test_cmtep.py     # 9 pytest invariant, gradient-flow, residual-gate, warp & filter tests
+│   └── test_cmtep.py     # 10 pytest invariant, gradient-flow, residual-gate, 0.80 cliff-band, warp & filter tests
 ├── paper/                # IEEEtran LaTeX manuscript (main.tex, references.bib, main.pdf, figures/*.pdf)
 ├── results/              # Archived v3, v4, v5, v5.1 (matched 2x2), and v5.2 (8-base Suite E + HD/profile) CSV/JSONs
 ├── checkpoints/          # Trained SafeNet-DiffCMTEP & Neural-SoftPenalty v4/v5 PyTorch weights

@@ -169,12 +169,22 @@ class DifferentiableCMTEPLayer(nn.Module):
             cs = self.cliff_ratio
             g0 = P[:, 0:1] - cs * (P[:, 1:2] + P[:, 2:3])
             g1 = x[:, 0:1] - cs * (x[:, 1:2] + x[:, 2:3])
+            # Exact EA IRIS 0.80 boundary (R - 4*(G+B) = 0) closes the [0.80, 0.8214) transition band
+            gi0 = P[:, 0:1] - 4.0 * (P[:, 1:2] + P[:, 2:3])
+            gi1 = x[:, 0:1] - 4.0 * (x[:, 1:2] + x[:, 2:3])
             er_max_ring = er_lo + self.delta_r
-            exit_c = (g0 >= 0.0) & (g1 < 0.0) & (torch.maximum(torch.clamp(e0, min=0.0), er_max_ring) > self.delta_r)
-            k_exit = torch.where(exit_c, torch.clamp(g0 / torch.clamp(g0 - g1, min=1e-6), 0.0, 1.0), torch.ones_like(g0))
+            high_er = torch.maximum(torch.clamp(e0, min=0.0), er_max_ring) > self.delta_r
+            exit_safe = (g0 >= 0.0) & (g1 < 0.0) & high_er
+            k_exit_safe = torch.where(exit_safe, torch.clamp(g0 / torch.clamp(g0 - g1, min=1e-6), 0.0, 1.0), torch.ones_like(g0))
+            exit_iris = (gi0 >= 0.0) & (gi1 < 0.0) & high_er
+            k_exit_iris = torch.where(exit_iris, torch.clamp(gi0 / torch.clamp(gi0 - gi1, min=1e-6), 0.0, 1.0), torch.ones_like(gi0))
             eps_g = 0.005
-            enter_c = (g0 < -eps_g) & (g1 > -eps_g) & (torch.clamp(e1, min=0.0) > self.delta_r)
-            k_enter = torch.where(enter_c, torch.clamp((-eps_g - g0) / torch.clamp(g1 - g0, min=1e-6), 0.0, 1.0), torch.ones_like(g0))
+            enter_safe = (g0 < -eps_g) & (g1 > -eps_g) & (torch.clamp(e1, min=0.0) > self.delta_r)
+            k_enter_safe = torch.where(enter_safe, torch.clamp((-eps_g - g0) / torch.clamp(g1 - g0, min=1e-6), 0.0, 1.0), torch.ones_like(g0))
+            enter_iris = (gi0 < -eps_g) & (gi1 > -eps_g) & (torch.clamp(e1, min=0.0) > self.delta_r)
+            k_enter_iris = torch.where(enter_iris, torch.clamp((-eps_g - gi0) / torch.clamp(gi1 - gi0, min=1e-6), 0.0, 1.0), torch.ones_like(gi0))
+            k_exit = torch.minimum(k_exit_safe, k_exit_iris)
+            k_enter = torch.minimum(k_enter_safe, k_enter_iris)
             k_red = torch.minimum(k_red, torch.minimum(k_exit, k_enter))
 
         k_all = torch.minimum(torch.minimum(ky, kc), k_red)
