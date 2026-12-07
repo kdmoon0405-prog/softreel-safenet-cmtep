@@ -130,3 +130,19 @@ def test_end_to_end_causal_video_filter_zero_post_violations():
     assert flt.stats["armed_frames"] > 0
     assert flt.stats["post_y_viol_px"] == 0
     assert flt.stats["post_er_viol_px"] == 0
+
+
+def test_motion_warp_mode_runs_and_preserves_shape():
+    from softreel_cmtep import CMTEPVideoFilter, FilterConfig
+
+    flt = CMTEPVideoFilter(30.0, FilterConfig(mode="kkt", history_frames=5, enable_motion_warp=True))
+    h, w = 64, 64
+    base = np.zeros((h, w, 3), dtype=np.uint8)
+    base[12:52, 12:52] = 180
+    for t in range(12):
+        shifted = np.roll(base, shift=t * 2, axis=1)
+        if (t % 4) < 2:
+            shifted = np.clip(shifted.astype(np.int32) + 55, 0, 255).astype(np.uint8)
+        out = flt.push_rgb(shifted)
+        assert out.shape == (h, w, 3) and out.dtype == np.uint8
+    assert flt.stats["frames"] == 12

@@ -17,6 +17,7 @@ def main() -> None:
     p.add_argument("--history-frames", type=int, default=None)
     p.add_argument("--delta-lum-cd", type=float, default=16.0)
     p.add_argument("--freq-gate", action="store_true", help="Enable causal 2.5 Hz frequency gate")
+    p.add_argument("--motion-warp", action="store_true", help="Enable half-res Farneback optical-flow ring warping")
     p.add_argument("--ckpt", type=str, default=None, help="Path to SafeNetRefiner checkpoint (.pt)")
     args = p.parse_args()
 
@@ -26,6 +27,7 @@ def main() -> None:
         history_frames=args.history_frames,
         delta_lum_cd=args.delta_lum_cd,
         enable_freq_gate=args.freq_gate,
+        enable_motion_warp=args.motion_warp,
         ckpt_path=args.ckpt,
     )
     stats = filter_video(args.input_video, args.output_video, cfg=cfg)

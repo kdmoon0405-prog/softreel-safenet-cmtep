@@ -29,5 +29,6 @@
   },
   "n_main_rows": 131,
   "n_codec_rows": 60,
-  "saturation_cliff_guard_verified": true
+  "saturation_cliff_guard_verified": true,
+  "v5_realworld_cache_note": "In softreel_v5_realworld_results.csv, non-orig rows were graded from cached encoded MP4s (ms_per_frame reflects decode time); uncomputed pre-encode diagnostics (post_y_viol_px, post_er_viol_px, freq_skips) are recorded as NA. Live pre-encode filter diagnostics are recorded in softreel_v5_matched_2x2.csv, softreel_v4_phd_results.csv, and suite_e_motion_and_gated.json."
 }

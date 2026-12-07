@@ -50,6 +50,7 @@ class FilterConfig:
     detail_sigma: float = 32.0           # Multiscale detail restoration scale (ray/kkt modes)
     enable_freq_gate: bool = False       # Causal 2.5 Hz gate (>=5 transitions / 1.0s)
     freq_gate_min_trans: int = 5
+    enable_motion_warp: bool = False     # Half-res Farneback optical-flow warping of history rings
     short_side: int = 240                # Analysis resolution for causal hazard mask
     residual_gate: bool = True           # Gate SafeNet residual by projection activity
     ckpt_path: str | None = None
@@ -69,6 +70,7 @@ class CMTEPVideoFilter:
         self.y_tracker = RingEnvelopeTracker(self.W, self.delta_y)
         self.er_tracker = RingEnvelopeTracker(self.W, self.delta_r)
         self.prev_lin: np.ndarray | None = None
+        self.prev_gray: np.ndarray | None = None
 
         # Causal detector state at analysis resolution
         self.win_1s = max(2, int(round(self.fps)))
@@ -145,6 +147,32 @@ class CMTEPVideoFilter:
             return cnt >= 1
         return np.zeros_like(raw, dtype=bool)
 
+    def _warp_history_if_needed(self, rgb_u8: np.ndarray) -> None:
+        if not self.cfg.enable_motion_warp or self.prev_lin is None or self.prev_gray is None:
+            return
+        gray = cv2.cvtColor(rgb_u8, cv2.COLOR_RGB2GRAY)
+        h, w = gray.shape
+        g0 = cv2.resize(self.prev_gray, (max(4, w // 2), max(4, h // 2)), interpolation=cv2.INTER_AREA)
+        g1 = cv2.resize(gray, (max(4, w // 2), max(4, h // 2)), interpolation=cv2.INTER_AREA)
+        flow = cv2.calcOpticalFlowFarneback(g1, g0, None, 0.5, 2, 13, 2, 5, 1.1, 0)
+        flow = cv2.resize(flow, (w, h), interpolation=cv2.INTER_LINEAR) * 2.0
+        med_mag = float(np.median(np.hypot(flow[..., 0], flow[..., 1])))
+        self.prev_gray = gray
+        if med_mag < 0.75 or med_mag > 35.0:
+            return
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        mx = np.clip(xx + flow[..., 0], 0, w - 1)
+        my = np.clip(yy + flow[..., 1], 0, h - 1)
+        self.prev_lin = cv2.remap(self.prev_lin, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        self.y_tracker.ring = deque(
+            [cv2.remap(r, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for r in self.y_tracker.ring],
+            maxlen=self.W,
+        )
+        self.er_tracker.ring = deque(
+            [cv2.remap(r, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for r in self.er_tracker.ring],
+            maxlen=self.W,
+        )
+
     @torch.inference_mode()
     def push_rgb(self, rgb_u8: np.ndarray) -> np.ndarray:
         """Process one uint8 RGB frame causally and return uint8 RGB output frame."""
@@ -162,10 +190,13 @@ class CMTEPVideoFilter:
             if cut:
                 self.stats["cuts"] += 1
             self.prev_lin = lin.copy()
+            self.prev_gray = cv2.cvtColor(rgb_u8, cv2.COLOR_RGB2GRAY)
             self.y_tracker.reset(_linear_y(lin))
             self.er_tracker.reset(_linear_ered(lin))
             self.alpha_det = np.zeros(mask_s.shape, dtype=np.float32)
             return rgb_u8.copy()
+
+        self._warp_history_if_needed(rgb_u8)
 
         a = mask_s.astype(np.float32)
         if a.any():
