@@ -37,7 +37,9 @@ This paper introduces \textbf{CM-TEP} and its projection-residual-gated differen
 \item \textbf{Gated differentiable safety layer, 8-sequence camera overlays, and HD stress testing (Suites A--E):} Gating a 45,979-parameter CNN by pixelwise projection activity $\|X_{\text{in}}(p)-B_{\text{kkt}}(p)\|_1$ avoids perturbing already-safe pixels. We isolate the hard layer via a matched $2\times 2$ ablation, evaluate alternating projection (\texttt{CM-TEP-KKT}) and Farneback optical-flow ring warping~\cite{farneback2003motion} across 8 public Xiph.org camera bases (16 clips)~\cite{xiph_derf}, and profile component latency and compliance up to 720$\times$1280 HD at H.264 CRF~23 and CRF~32.
 \end{enumerate}
 
-\section{Standards Comparison and Exact Implementations}
+\section{Related Work and Standards Comparison}
+Prior automated photosensitive-epilepsy (PSE) screening and mitigation research spans clinical risk characterization~\cite{fisher2005review,harding2005consensus}, normative broadcast and web accessibility standards~\cite{itu2023bt1702,iso2016photosensitive,w3c2024wcag22}, open-source compliance verifiers such as EA IRIS~\cite{ea2024iris}, and frame-level mitigation pipelines~\cite{softreelPilotRepo,moon2026softreel,kaya2025flashing,pendyala2025flashguard}. Existing mitigators generally apply causal exponential smoothing, single-frame luminance slew caps, or post-filter sharpening; however, without an explicit multi-frame envelope matching the lowest flashing frequency, single-step limiters permit multi-frame staircase climbing, while post-filter sharpening can re-introduce luminance violations. Separately, differentiable convex optimization layers~\cite{agrawal2019differentiable} enable neural networks to learn perceptual refinement while strictly enforcing hard feasibility constraints, and dense optical flow~\cite{farneback2003motion} provides motion compensation for moving cameras. Our framework unifies these strands through a closed-form $W$-frame temporal envelope projection coupled to a projection-residual-gated neural refiner.
+
 Table~\ref{tab:standards} contrasts the triggering criteria in normative documents against the shipped EA IRIS 1.1.0 implementation (commit \texttt{fd3e09e4}). W3C WCAG 2.2 (12 December 2024 Recommendation glossary working definition)~\cite{w3c2024wcag22} defines saturated-red opposing transitions using an endpoint $R/(R+G+B)\ge 0.8$ and CIE 1976 UCS distance $\sqrt{(\Delta u')^2+(\Delta v')^2}>0.2$. ITU-R BT.1702-3 (November 2023)~\cite{itu2023bt1702} Annex~1 specifies SDR luminance changes $\Delta Y \ge 20\text{ cd/m}^2$ when the darker state is $<160\text{ cd/m}^2$ ($200\text{ cd/m}^2$ reference white), $>25\%$ display area, and $>3$ flashes/s (reserving the $1/17$ Michelson branch for HDR programmes), flags saturated-red transitions regardless of luminance, and in Annex~3 calls for explicit red criteria without prescribing the CIE formula itself. By contrast, EA IRIS 1.1.0~\cite{ea2024iris} computes $320\max(0, R-G-B)$ in linear inverse-sRGB RGB when $R/(R+G+B)\ge 0.8$ and sets the channel to $0$ outside that gate, comparing accumulated differences against $\ge 20$.
 
 \begin{table}[t]
@@ -57,7 +59,34 @@ EA IRIS 1.1.0~\cite{ea2024iris} & Relative lum., area $\ge 0.25$, 1~s sliding tr
 \end{table}
 
 \section{Method}\label{sec:method}
-Let $X_t \in [0,1]^{H\times W_x\times 3}$ be the linear inverse-sRGB frame at index $t$, $Y(X)=0.2126R+0.7152G+0.0722B$, $e(X)=R-G-B$, and $E_{\text{red}}(X)=\max(0,e(X))$. On non-cut frames inside active mask $\Omega_t=\{p: A_t(p)>10^{-3}\}$, CM-TEP maintains FIFO rings $\mathcal{R}_Y(t),\mathcal{R}_E(t)$ of exact integer length $W = \max(1, \lceil f_s T_{\text{hist}}/1000 - 10^{-4}\rceil)$ (explicitly overridden by \texttt{history\_frames} during integer sweeps).
+Fig.~\ref{fig:arch} illustrates the end-to-end causal zero-lookahead architecture, and Table~\ref{tab:algo} summarizes per-frame inference. Let $X_t \in [0,1]^{H\times W_x\times 3}$ be the linear inverse-sRGB frame at index $t$, $Y(X)=0.2126R+0.7152G+0.0722B$, $e(X)=R-G-B$, and $E_{\text{red}}(X)=\max(0,e(X))$. On non-cut frames inside active mask $\Omega_t=\{p: A_t(p)>10^{-3}\}$, CM-TEP maintains FIFO rings $\mathcal{R}_Y(t),\mathcal{R}_E(t)$ of exact integer length $W = \max(1, \lceil f_s T_{\text{hist}}/1000 - 10^{-4}\rceil)$ (explicitly overridden by \texttt{history\_frames} during integer sweeps).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig0_architecture_pipeline.pdf}
+\caption{System architecture of causal zero-lookahead CM-TEP and projection-residual-gated \texttt{SafeNet-DiffCMTEP}. Analytical \texttt{CM-TEP-KKT} bypasses the 45,979-parameter CNN for live 89.6~fps 720p HD and 39.5~fps 1080p FHD throughput on an NVIDIA Tesla~T4; \texttt{SafeNet v5} refines active flash pixels before hard closed-form feasibility projection $\Pi_{\mathcal{C}_t}$.}
+\label{fig:arch}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Algorithm 1: Per-Frame Causal CM-TEP / SafeNet Inference ($O(W)$ Memory, 0-Frame Lookahead).}
+\label{tab:algo}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}p{8.4cm}@{}}
+\toprule
+\textbf{Input:} Frame $X_t^{\text{sRGB}}$, FIFO rings $\mathcal{R}_Y,\mathcal{R}_E$ (length $W$), previous output $P$, mode $\in\{\text{Ray},\text{KKT},\text{SafeNet}\}$, flags (\texttt{gate}, \texttt{warp}). \\
+\midrule
+1.\ Convert $X_t \leftarrow \text{EOTF}(X_t^{\text{sRGB}})$; detect scene cut $c_t$ and active mask $\Omega_t$ at \texttt{short\_side}=240. If $c_t=1$, reset $\mathcal{R}_Y,\mathcal{R}_E,P$ and return $X_t^{\text{sRGB}}$. \\
+2.\ If \texttt{gate} enabled and $<5$ qualifying transitions in trailing 1.0~s, append $(Y(X_t),E_{\text{red}}(X_t))$ to rings and return $X_t^{\text{sRGB}}$. \\
+3.\ If \texttt{warp} enabled and median Farneback flow $\in[0.75,35]$~px, backward-warp $\mathcal{R}_Y,\mathcal{R}_E,P$. \\
+4.\ Compute feasible ring bounds $[y_{\text{lo}},y_{\text{hi}}]$, $[e_{\text{lo}},e_{\text{hi}}]$ with infeasible-onset fallback $\pm\delta/W$. \\
+5.\ Compute closed-form base projection $B_{\text{kkt}}=\Pi_{\mathcal{C}_t}(X_t)$ via alternating $w_Y/w_R$ projections + ray retraction $k_{\text{all}}=\min(k_Y,k_c,k_{\text{red}}^{(0)},k_{\text{exit}},k_{\text{enter}})$. \\
+6.\ If \texttt{SafeNet}: compute residual gate $a_t=\mathrm{clip}(\|X_t-B_{\text{kkt}}\|_1/0.045,0,1)$ and project $X_t^{\text{out}}=\Pi_{\mathcal{C}_t}(B_{\text{kkt}}+0.5\,a_t\odot\tanh f_\theta(\mathbf{u}_t))$; else $X_t^{\text{out}}=B_{\text{kkt}}$. \\
+7.\ Update FIFO rings $\mathcal{R}_Y\leftarrow Y(X_t^{\text{out}})$, $\mathcal{R}_E\leftarrow E_{\text{red}}(X_t^{\text{out}})$, $P\leftarrow X_t^{\text{out}}$; output $\text{OETF}(X_t^{\text{out}})$. \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \subsection{Multi-Frame Ring-Envelope and Staircase Bound}
 With luminance budget $\delta_Y = \Delta_{\text{lum}}/200$ (default $16/200=0.08$, reserving $4\text{ cd/m}^2$ codec margin) and red-excess budget $\delta_r = 15/320$:
@@ -228,6 +257,16 @@ SoftReel Strong & 23 / 32 & 1322 / 571 & 1/2 / 1/2 & 1/2 / 1/2 & 1/2 / 1/2 & 84.
 \bottomrule
 \end{tabular}}
 \end{table}
+
+\subsection{Qualitative Frame-by-Frame Visual Comparison}
+Fig.~\ref{fig:qual} presents decoded H.264 peak-flash frames, localized zoom-in crops, and $4\times$-amplified $|X_{\text{out}}-X_{\text{in}}|$ residual maps across three representative scenarios (accompanied by side-by-side comparison videos in our supplementary package). On moving-camera \texttt{Suite~E Foreman} (5~Hz luminance strobe, frame~60), \texttt{legacy\_strong} leaves excessive flash contrast (EA IRIS FAIL), static-ring \texttt{CM-TEP-KKT} passes \texttt{ALL4} at the cost of motion ghosting, and optical-flow warping (\texttt{CM-TEP-KKT+Warp}) restores sharper facial boundaries while passing EA IRIS and BT checks. On fast-panning \texttt{Suite~E Stefan} (5~Hz saturated-red strobe, frame~68), unconstrained \texttt{Neural-Soft v5} exhibits severe magenta chromatic collapse (\texttt{ALL4} FAIL), whereas \texttt{CM-TEP-KKT+Warp} neutralizes the red transition cleanly while keeping the moving player and stadium legible. On 720$\times$1280 HD \texttt{hd01} (3.75~Hz luminance, CRF~23, frame~66), the zoomed inset confirms that \texttt{CM-TEP-Ray} and gated \texttt{SafeNet v5} preserve fine dot texture inside the clamped active flash zone (both \texttt{ALL4} PASS vs.\ blurred \texttt{legacy\_strong} FAIL), while the $4\times$ residual map verifies zero collateral perturbation in the non-flashed background.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig7_qualitative_video_comparison.pdf}
+\caption{Qualitative H.264 peak-flash comparisons and $4\times$-amplified mean $|X_{\text{out}}-X_{\text{in}}|$ residual maps: (top) Suite~E \texttt{Foreman} 5~Hz luminance moving-camera overlay (frame~60); (middle) Suite~E \texttt{Stefan} 5~Hz saturated-red fast-pan overlay (frame~68), illustrating magenta collapse in unconstrained \texttt{Neural-Soft v5} vs.\ crisp recovery in \texttt{CM-TEP-KKT+Warp}; (bottom) 720$\times$1280 HD \texttt{hd01} 3.75~Hz strobe (CRF~23, frame~66) with zoomed yellow ROI insets confirming texture retention and zero background perturbation.}
+\label{fig:qual}
+\end{figure*}
 
 \section{Limitations and Conclusion}
 Passing EA IRIS 1.1.0, \texttt{pse\_bt1702}, \texttt{pv50}, and \texttt{pv167} verifies software detector criteria, not clinical seizure prevention; no human-subject study was conducted. Suite~E applies controlled flash overlays to eight public camera bases rather than drawing on a large native broadcast or concert corpus, and because \texttt{pv50}/\texttt{pv167} probes are not motion-compensated, optical-flow-warped outputs pass all four detectors on 3/8 overlays (8/8 IRIS and BT). While GPU-resident PyTorch \texttt{CM-TEP-KKT} already reaches live 89.6~fps at 720p and 39.5~fps at 1080p on a Tesla~T4, running the neural refiner (\texttt{SafeNet v5}: 10.8~fps at 720p FP16 AMP) at $\ge 30$~fps HD alongside video decode/encode I/O requires fused TensorRT or mobile GPU shaders. Within these boundaries, CM-TEP addresses multi-frame staircase climbing, detail relapse, and the EA IRIS 0.80 red-saturation cliff in closed form across standard and harsh CRF~32 HD encoding, while projection-residual-gated \texttt{SafeNet-DiffCMTEP v5} shows that a hard differentiable safety layer enables learned refinement without losing deterministic compliance on the tested suites.

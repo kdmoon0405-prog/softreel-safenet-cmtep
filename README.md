@@ -2,7 +2,11 @@
 
 [![CI](https://github.com/kdmoon0405-prog/softreel-safenet-cmtep/actions/workflows/ci.yml/badge.svg)](https://github.com/kdmoon0405-prog/softreel-safenet-cmtep/actions/workflows/ci.yml)
 
-Standalone reproducible Python package, zero-frame-latency video filter CLI (including optional Farneback optical-flow ring warping), PyTorch differentiable safety layer, unit tests, 300-DPI figures, and compiled IEEEtran LaTeX manuscript for dual-standard (ITU-R BT.1702-3 / WCAG 2.2 / EA IRIS 1.1.0) photosensitive flash mitigation in short-form (9:16) video.
+Standalone reproducible Python package, zero-frame-latency video filter CLI (including optional Farneback optical-flow ring warping), PyTorch differentiable safety layer, unit tests, 300-DPI figures (architecture diagram + qualitative video frame comparisons), and compiled IEEEtran LaTeX manuscript for dual-standard (ITU-R BT.1702-3 / WCAG 2.2 / EA IRIS 1.1.0) photosensitive flash mitigation in short-form (9:16) video.
+
+![Causal CM-TEP and SafeNet-DiffCMTEP Pipeline](paper/figures/fig0_architecture_pipeline.png)
+
+![Qualitative H.264 Peak-Flash Comparisons and 4x Residual Maps](paper/figures/fig7_qualitative_video_comparison.png)
 
 ## Key Verified Results (EA IRIS 1.1.0 + `pse_bt1702` + `pv50` + `pv167`)
 
@@ -46,7 +50,7 @@ softreel-safenet-cmtep/
 │   └── run_synthetic_demo.py
 ├── tests/
 │   └── test_cmtep.py     # 10 pytest invariant, gradient-flow, residual-gate, 0.80 cliff-band, warp & filter tests
-├── paper/                # IEEEtran LaTeX manuscript (main.tex, references.bib, main.pdf, figures/*.pdf)
+├── paper/                # IEEEtran LaTeX manuscript (main.tex, references.bib, main.pdf, figures/fig0..fig7)
 ├── results/              # Archived v3, v4, v5, v5.1 (matched 2x2), v5.2 (8-base Suite E + HD/CPU profile), and v5.3 (Tesla T4 GPU latency) CSV/JSONs
 ├── checkpoints/          # Trained SafeNet-DiffCMTEP & Neural-SoftPenalty v4/v5 PyTorch weights
 ├── .github/workflows/ci.yml
