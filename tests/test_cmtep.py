@@ -163,3 +163,33 @@ def test_080_08214_band_counterexample_blocked():
     )
     r, g, b = float(out[0, 0, 0, 0]), float(out[0, 1, 0, 0]), float(out[0, 2, 0, 0])
     assert r / (r + g + b) >= 0.80 - 1e-6
+
+
+def test_coherence_gated_warp_rejects_static_strobe_and_warps_coherent_pan():
+    from softreel_cmtep import CMTEPVideoFilter, FilterConfig
+
+    h, w = 64, 64
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    tex = (128.0 + 45.0 * np.sin(xx / 4.0) * np.cos(yy / 4.0)).astype(np.float32)
+    base = np.stack([tex, tex, tex], axis=-1)
+
+    # 1) Static camera with pure global brightness strobe: coherence gate should skip warping
+    flt_static = CMTEPVideoFilter(
+        30.0,
+        FilterConfig(mode="kkt", history_frames=5, enable_motion_warp=True, warp_coherence_gate=True, warp_coherence_thr=0.65),
+    )
+    for t in range(10):
+        gain = 1.35 if (t % 2 == 0) else 0.65
+        fr = np.clip(base * gain, 0, 255).astype(np.uint8)
+        flt_static.push_rgb(fr)
+    assert flt_static.stats["warped_frames"] == 0
+
+    # 2) Coherent global horizontal pan (4 px/frame): coherence gate should engage warping
+    flt_pan = CMTEPVideoFilter(
+        30.0,
+        FilterConfig(mode="kkt", history_frames=5, enable_motion_warp=True, warp_coherence_gate=True, warp_coherence_thr=0.65),
+    )
+    for t in range(10):
+        fr = np.roll(np.clip(base, 0, 255).astype(np.uint8), shift=t * 4, axis=1)
+        flt_pan.push_rgb(fr)
+    assert flt_pan.stats["warped_frames"] > 0

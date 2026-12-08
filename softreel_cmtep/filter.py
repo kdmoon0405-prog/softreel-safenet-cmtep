@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass
+import math
 from pathlib import Path
 
 import cv2
@@ -51,6 +52,8 @@ class FilterConfig:
     enable_freq_gate: bool = False       # Causal 2.5 Hz gate (>=5 transitions / 1.0s)
     freq_gate_min_trans: int = 5
     enable_motion_warp: bool = False     # Half-res Farneback optical-flow warping of history rings
+    warp_coherence_gate: bool = False    # Require photometric z-score norm + directional flow coherence
+    warp_coherence_thr: float = 0.65     # Min ||mean(flow)|| / mean(||flow||) for global camera pan
     short_side: int = 240                # Analysis resolution for causal hazard mask
     residual_gate: bool = True           # Gate SafeNet residual by projection activity
     ckpt_path: str | None = None
@@ -90,7 +93,7 @@ class CMTEPVideoFilter:
             m.load_state_dict(torch.load(self.cfg.ckpt_path, map_location="cpu", weights_only=True))
             self.model = m.eval()
 
-        self.stats = {"frames": 0, "armed_frames": 0, "cuts": 0, "post_y_viol_px": 0, "post_er_viol_px": 0}
+        self.stats = {"frames": 0, "armed_frames": 0, "cuts": 0, "warped_frames": 0, "post_y_viol_px": 0, "post_er_viol_px": 0}
 
     def _is_cut(self, gray: np.ndarray) -> bool:
         g = cv2.resize(gray.astype(np.float32), (64, 64), interpolation=cv2.INTER_AREA)
@@ -154,12 +157,23 @@ class CMTEPVideoFilter:
         h, w = gray.shape
         g0 = cv2.resize(self.prev_gray, (max(4, w // 2), max(4, h // 2)), interpolation=cv2.INTER_AREA)
         g1 = cv2.resize(gray, (max(4, w // 2), max(4, h // 2)), interpolation=cv2.INTER_AREA)
+        if self.cfg.warp_coherence_gate:
+            g0f, g1f = g0.astype(np.float32), g1.astype(np.float32)
+            g0 = np.clip((g0f - float(g0f.mean())) / max(float(g0f.std()), 8.0) * 40.0 + 128.0, 0.0, 255.0).astype(np.uint8)
+            g1 = np.clip((g1f - float(g1f.mean())) / max(float(g1f.std()), 8.0) * 40.0 + 128.0, 0.0, 255.0).astype(np.uint8)
         flow = cv2.calcOpticalFlowFarneback(g1, g0, None, 0.5, 2, 13, 2, 5, 1.1, 0)
         flow = cv2.resize(flow, (w, h), interpolation=cv2.INTER_LINEAR) * 2.0
-        med_mag = float(np.median(np.hypot(flow[..., 0], flow[..., 1])))
+        mag = np.hypot(flow[..., 0], flow[..., 1])
+        med_mag = float(np.median(mag))
         self.prev_gray = gray
         if med_mag < 0.75 or med_mag > 35.0:
             return
+        if self.cfg.warp_coherence_gate:
+            mean_mag = float(np.mean(mag))
+            coh = float(math.hypot(float(flow[..., 0].mean()), float(flow[..., 1].mean())) / (mean_mag + 1e-6))
+            if coh < self.cfg.warp_coherence_thr:
+                return
+        self.stats["warped_frames"] += 1
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
         mx = np.clip(xx + flow[..., 0], 0, w - 1)
         my = np.clip(yy + flow[..., 1], 0, h - 1)
