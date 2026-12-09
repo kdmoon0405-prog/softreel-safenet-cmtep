@@ -8,11 +8,18 @@ Standalone reproducible Python package, zero-frame-latency video filter CLI (inc
 
 ![Qualitative H.264 Peak-Flash Comparisons and 4x Residual Maps](paper/figures/fig7_qualitative_video_comparison.png)
 
+![6-Frame Consecutive 720x1280 HD Temporal Suppression at CRF 23 and Harsh CRF 32](paper/figures/fig8_temporal_sequence_strip.png)
+
+![Suite E Four-Regime Camera Gallery with 2x Zoomed Detail Insets](paper/figures/fig9_suite_e_cohwarp_gallery.png)
+
 ## Key Verified Results (EA IRIS 1.1.0 + `pse_bt1702` + `pv50` + `pv167`)
 
 | Method | Suite B IRIS (9) | Suite B ALL4 (9) | Suite B VMAF | Suite D ALL4 (4) | Suite D VMAF | Suite E 8-Base Neg VMAF (8/8 IRIS) | `02_flash_2hz` VMAF |
 | --- | :---: | :---: | ---: | :---: | ---: | ---: | ---: |
 | Unprocessed (`orig`) | 0/9 | 0/9 | 100.00 | 0/4 | 100.00 | 100.00 | 100.00 |
+| Causal IIR EMA ($\alpha=0.25$) | 2/9 | 1/9 | 65.65 | — | — | — | — |
+| Causal 5-Frame FIR Avg (`tavg_w5`) | 4/9 | 1/9 | 65.91 | — | — | — | — |
+| Causal 5-Frame Median (`tmed_w5`) | 1/9 | 1/9 | 76.05 | — | — | — | — |
 | `Neural-SoftPenalty v5` (act, imm.) | 6/9 | 3/9 | 58.44 | 1/4 | 35.82 | 99.97 (4-base) | — |
 | `Neural-SoftPenalty v5` (act, +2.5 Hz) | 5/9 | 2/9 | 60.88 | 0/4 | 41.90 | 99.97 (4-base) | 97.43 |
 | `SafeNet-DiffCMTEP v4` (no-act, +2.5 Hz) | **9/9** | 8/9 | 73.78 | **4/4** | 52.53 | — | 97.43 |
@@ -50,8 +57,8 @@ softreel-safenet-cmtep/
 │   └── run_synthetic_demo.py
 ├── tests/
 │   └── test_cmtep.py     # 11 pytest invariant, gradient-flow, residual-gate, 0.80 cliff-band, coh-warp & filter tests
-├── paper/                # IEEEtran LaTeX manuscript (main.tex, references.bib, main.pdf, figures/fig0..fig7)
-├── results/              # Archived v3..v5.5 (matched 2x2, 8-base Suite E + CohWarp, HD/CPU, Tesla T4 CUDA) CSV/JSONs
+├── paper/                # IEEEtran LaTeX manuscript (main.tex, references.bib, main.pdf, figures/fig0..fig9)
+├── results/              # Archived v3..v5.6 (classical baselines, matched 2x2, 8-base Suite E + CohWarp, HD/CPU, Tesla T4 CUDA) CSV/JSONs
 ├── checkpoints/          # Trained SafeNet-DiffCMTEP & Neural-SoftPenalty v4/v5 PyTorch weights
 ├── .github/workflows/ci.yml
 ├── CITATION.cff

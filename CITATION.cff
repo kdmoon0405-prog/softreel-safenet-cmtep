@@ -4,8 +4,8 @@ title: "Causal Multi-Constraint Temporal Envelope Projection and Differentiable 
 authors:
   - family-names: Moon
     given-names: Kyungdon
-version: 5.5.0
-date-released: 2026-12-08
+version: 5.6.0
+date-released: 2026-12-09
 license: MIT
 repository-code: "https://github.com/kdmoon0405-prog/softreel-safenet-cmtep"
 keywords:
